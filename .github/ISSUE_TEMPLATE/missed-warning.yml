@@ -1,0 +1,41 @@
+name: Missed warning
+description: Something important happened and the plugin stayed silent
+title: "Missed warning: "
+labels: ["missed warning"]
+body:
+  - type: markdown
+    attributes:
+      value: "**Do not paste a real session, password, key or customer detail.** Replace names with invented ones."
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened that you should have been told about?
+      description: Say why it mattered, for example that it could not be undone, went public or cost money.
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: The command or action, if you know it
+      description: Replace private names and values with invented ones.
+      render: text
+  - type: input
+    id: docs
+    attributes:
+      label: Official documentation, if you know it
+  - type: dropdown
+    id: ran
+    attributes:
+      label: How did it run?
+      options:
+        - Directly, as a command
+        - Inside a script
+        - In the background
+        - By a helper agent
+        - Through a connected tool
+        - I do not know
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      placeholder: Plugin 0.1.0, Claude Code version, Node.js version, Windows, macOS or Linux

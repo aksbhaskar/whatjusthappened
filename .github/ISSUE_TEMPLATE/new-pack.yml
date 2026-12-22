@@ -1,0 +1,41 @@
+name: New pack
+description: Suggest rules for a service that is not covered yet
+title: "New pack: "
+labels: ["new pack"]
+body:
+  - type: input
+    id: service
+    attributes:
+      label: Service
+      placeholder: Name of the service
+    validations:
+      required: true
+  - type: textarea
+    id: actions
+    attributes:
+      label: Which actions should be explained?
+      description: For each one, give the command and say what it means for someone who does not read code.
+      placeholder: |
+        Command:
+        What it means for the person:
+        Can it be undone:
+    validations:
+      required: true
+  - type: textarea
+    id: docs
+    attributes:
+      label: Official documentation
+      description: Links to the service's own pages that describe these commands.
+    validations:
+      required: true
+  - type: textarea
+    id: proof
+    attributes:
+      label: How can we tell that it worked?
+      description: Does the command end with an error code when it fails? What does it print when it works? Use invented names.
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Would you like to build it?
+      options:
+        - label: Yes, I would like to work on this pack

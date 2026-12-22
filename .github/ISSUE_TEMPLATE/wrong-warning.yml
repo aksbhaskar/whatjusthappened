@@ -1,0 +1,31 @@
+name: Wrong warning
+description: The plugin said something that was not true or not useful
+title: "Wrong warning: "
+labels: ["wrong warning"]
+body:
+  - type: markdown
+    attributes:
+      value: "**Do not paste a real session, password, key or customer detail.** Replace names with invented ones."
+  - type: textarea
+    id: note
+    attributes:
+      label: What did the note say?
+    validations:
+      required: true
+  - type: textarea
+    id: reality
+    attributes:
+      label: What really happened?
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: The command that caused it, if you know it
+      description: Replace private names and values with invented ones.
+      render: text
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      placeholder: Plugin 0.1.0, Claude Code version, Node.js version, Windows, macOS or Linux
