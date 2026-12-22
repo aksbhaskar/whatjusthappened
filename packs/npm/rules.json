@@ -1,0 +1,158 @@
+{
+  "$schema": "../../schema/pack.schema.json",
+  "id": "npm",
+  "name": "npm publishing",
+  "description": "Publishing packages for other people to install, and who controls them",
+  "programs": {
+    "npm": {
+      "names": ["npm"],
+      "valueFlags": [
+        "-w",
+        "--workspace",
+        "--tag",
+        "--access",
+        "--registry",
+        "--otp",
+        "--prefix",
+        "--loglevel",
+        "--cache",
+        "--userconfig",
+        "--provenance-file",
+        "--scope",
+        "--name",
+        "--token-description",
+        "--expires",
+        "--packages"
+      ]
+    }
+  },
+  "rules": [
+    {
+      "id": "package-published",
+      "severity": "critical",
+      "category": "live",
+      "match": [
+        {
+          "type": "command",
+          "program": "npm",
+          "subcommand": ["publish"],
+          "flagsNone": ["--dry-run"]
+        }
+      ],
+      "output": {
+        "happened": ["+ *@*"],
+        "failed": ["npm error *", "npm ERR! *"]
+      },
+      "text": {
+        "happened": "A package was published, by default to the public npm website.",
+        "attempted": "Claude tried to publish a package, by default to the public npm website.",
+        "why": "Unless it was set to private, anyone can now download it and look inside. This version number can never be used again, even if you take it down.",
+        "check": "Look at the package on npmjs.com, open its Code tab, and check that nothing private is inside. If a password or key is there, change it straight away."
+      },
+      "docs": "https://docs.npmjs.com/cli/v11/commands/npm-publish"
+    },
+    {
+      "id": "package-removed",
+      "severity": "critical",
+      "category": "irreversible",
+      "match": [
+        {
+          "type": "command",
+          "program": "npm",
+          "subcommand": ["unpublish"],
+          "flagsNone": ["--dry-run"]
+        }
+      ],
+      "output": {
+        "happened": ["- *@*"],
+        "failed": ["npm error *", "npm ERR! *"]
+      },
+      "text": {
+        "happened": "A published package, or a version of one, was taken down from npm.",
+        "attempted": "Claude tried to take down a published package from npm.",
+        "why": "Projects that rely on it may stop installing. The same version number can never be published again.",
+        "check": "Check on npmjs.com that only what you meant to remove is gone. To bring the work back, publish it under a new version number. If the whole package was removed, that takes at least 24 hours."
+      },
+      "docs": "https://docs.npmjs.com/cli/v11/commands/npm-unpublish"
+    },
+    {
+      "id": "package-made-public",
+      "severity": "critical",
+      "category": "live",
+      "match": [
+        {
+          "type": "command",
+          "program": "npm",
+          "subcommand": ["access set"],
+          "argsAny": ["status=public"]
+        }
+      ],
+      "text": {
+        "happened": "A package on npm was made public.",
+        "attempted": "Claude tried to make a package on npm public.",
+        "why": "Anyone can now download it and look inside, including older versions.",
+        "check": "Open the package on npmjs.com and check its Code tab for anything private. You can ask Claude to set it back to private, but copies already downloaded stay with the people who have them."
+      },
+      "docs": "https://docs.npmjs.com/cli/v11/commands/npm-access"
+    },
+    {
+      "id": "owner-added",
+      "severity": "high",
+      "category": "access",
+      "match": [
+        {
+          "type": "command",
+          "program": "npm",
+          "subcommand": ["owner add", "author add"],
+          "minArgs": 1
+        }
+      ],
+      "text": {
+        "happened": "Someone was given full control of an npm package.",
+        "attempted": "Claude tried to give someone full control of an npm package.",
+        "why": "That person can publish new versions and add more owners, and everyone who installs the package would receive their changes.",
+        "check": "Open the package on npmjs.com and check that you know every person listed as a collaborator."
+      },
+      "docs": "https://docs.npmjs.com/cli/v11/commands/npm-owner"
+    },
+    {
+      "id": "access-key-created",
+      "severity": "high",
+      "category": "secrets",
+      "match": [
+        {
+          "type": "command",
+          "program": "npm",
+          "subcommand": ["token create"]
+        }
+      ],
+      "text": {
+        "happened": "A new npm access key was created.",
+        "attempted": "Claude tried to create a new npm access key.",
+        "why": "Whoever has this key can act as you on npm, which may include publishing. The key may also be visible in this conversation.",
+        "check": "On npmjs.com open your account menu, then Access Tokens. Delete any key you do not need, and never paste one into a chat or a file you share."
+      },
+      "docs": "https://docs.npmjs.com/cli/v11/commands/npm-token"
+    },
+    {
+      "id": "default-version-changed",
+      "severity": "medium",
+      "category": "live",
+      "match": [
+        {
+          "type": "command",
+          "program": "npm",
+          "subcommand": ["dist-tag add", "dist-tags add"],
+          "minArgs": 1
+        }
+      ],
+      "text": {
+        "happened": "The version that a label on your npm package points to was changed.",
+        "attempted": "Claude tried to change which version a label on your npm package points to.",
+        "why": "If the label is \"latest\", everyone who installs the package normally now gets that version.",
+        "check": "Open the package on npmjs.com and check that the version shown at the top is the one you want people to get."
+      },
+      "docs": "https://docs.npmjs.com/cli/v11/commands/npm-dist-tag"
+    }
+  ]
+}

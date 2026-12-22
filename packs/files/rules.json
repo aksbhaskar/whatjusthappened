@@ -1,0 +1,178 @@
+{
+  "$schema": "../../schema/pack.schema.json",
+  "id": "files",
+  "name": "Files on this computer",
+  "description": "Deleting folders and data files, files that hold passwords, and files open to everyone",
+  "programs": {
+    "rm": {
+      "names": ["rm"],
+      "shell": "bash"
+    },
+    "remove-item": {
+      "names": ["remove-item", "ri", "rm", "rmdir", "rd", "del", "erase"],
+      "shell": "powershell",
+      "style": "powershell",
+      "valueFlags": ["-Path", "-LiteralPath", "-Filter", "-Include", "-Exclude", "-Credential", "-ErrorAction", "-ea", "-Stream"]
+    },
+    "chmod": {
+      "names": ["chmod"],
+      "shell": "bash"
+    }
+  },
+  "rules": [
+    {
+      "id": "data-file-deleted",
+      "severity": "high",
+      "category": "data",
+      "match": [
+        {
+          "type": "command",
+          "program": "rm",
+          "pathsAny": ["*.db", "*.db3", "*.sqlite", "*.sqlite3", "*.mdb", "*.dump", "*.bak"]
+        },
+        {
+          "type": "command",
+          "program": "remove-item",
+          "pathsAny": ["*.db", "*.db3", "*.sqlite", "*.sqlite3", "*.mdb", "*.dump", "*.bak"],
+          "flagsNone": ["-WhatIf"]
+        }
+      ],
+      "show": true,
+      "replaces": ["folder-deleted"],
+      "text": {
+        "happened": "A file that looks like a database or a backup was deleted, if it existed.",
+        "attempted": "Claude tried to delete a file that looks like a database or a backup.",
+        "why": "It may have held real information such as customers, orders or settings. It does not go to the trash.",
+        "check": "Open your app and check that your information is still there. If it is missing, restore the file from a backup before doing anything else."
+      },
+      "docs": "https://www.gnu.org/software/coreutils/manual/html_node/rm-invocation.html"
+    },
+    {
+      "id": "folder-deleted",
+      "severity": "high",
+      "category": "irreversible",
+      "match": [
+        {
+          "type": "command",
+          "program": "rm",
+          "flagsAny": ["-r", "-R", "--recursive"],
+          "pathsIgnore": [
+            "node_modules",
+            "dist",
+            "build",
+            "out",
+            ".next",
+            ".nuxt",
+            ".svelte-kit",
+            ".turbo",
+            ".cache",
+            ".parcel-cache",
+            ".vite",
+            ".output",
+            "coverage",
+            "__pycache__",
+            ".pytest_cache",
+            ".mypy_cache",
+            ".ruff_cache",
+            ".venv",
+            "venv",
+            "target",
+            "tmp",
+            "temp",
+            "/private/tmp/*",
+            "/var/folders/*",
+            "$TMPDIR",
+            "$TMP",
+            "$TEMP",
+            "$env:TEMP",
+            "*.egg-info"
+          ]
+        },
+        {
+          "type": "command",
+          "program": "remove-item",
+          "flagsAny": ["-Recurse"],
+          "flagsNone": ["-WhatIf"],
+          "pathsIgnore": [
+            "node_modules",
+            "dist",
+            "build",
+            "out",
+            ".next",
+            ".nuxt",
+            ".svelte-kit",
+            ".turbo",
+            ".cache",
+            ".parcel-cache",
+            ".vite",
+            ".output",
+            "coverage",
+            "__pycache__",
+            ".pytest_cache",
+            ".mypy_cache",
+            ".ruff_cache",
+            ".venv",
+            "venv",
+            "target",
+            "tmp",
+            "temp",
+            "/private/tmp/*",
+            "/var/folders/*",
+            "$TMPDIR",
+            "$TMP",
+            "$TEMP",
+            "$env:TEMP",
+            "*.egg-info"
+          ]
+        }
+      ],
+      "show": true,
+      "text": {
+        "happened": "A folder and everything in it was deleted, if it existed.",
+        "attempted": "Claude tried to delete a folder and everything in it.",
+        "why": "It does not go to the trash, so there is no simple undo. It can only come back from a backup or from a copy saved in git.",
+        "check": "Check that the name shown is something you no longer need. If it is not, ask Claude to restore it from git, or use your own backup."
+      },
+      "docs": "https://www.gnu.org/software/coreutils/manual/html_node/rm-invocation.html"
+    },
+    {
+      "id": "open-to-everyone",
+      "severity": "medium",
+      "category": "access",
+      "match": [
+        {
+          "type": "command",
+          "program": "chmod",
+          "argsAny": ["777", "0777", "a+rwx", "ugo+rwx", "a=rwx", "o+w", "a+w", "o+rwx"]
+        }
+      ],
+      "show": true,
+      "text": {
+        "happened": "Files were set so that every user of that computer can change them.",
+        "attempted": "Claude tried to let every user of that computer change some files.",
+        "why": "On a shared computer or a server, other people or programs could alter or replace these files.",
+        "check": "If this is a server or a shared computer, ask Claude to limit the files to only the people and programs that need them."
+      },
+      "docs": "https://www.gnu.org/software/coreutils/manual/html_node/chmod-invocation.html"
+    },
+    {
+      "id": "secrets-file-changed",
+      "severity": "medium",
+      "category": "secrets",
+      "match": [
+        {
+          "type": "write",
+          "pathsAny": [".env", ".env.*"],
+          "pathsNone": ["*.example", "*.sample", "*.template", "*.dist"]
+        }
+      ],
+      "text": {
+        "happened": "A settings file that usually holds passwords and keys was changed.",
+        "attempted": "Claude tried to change a settings file that usually holds passwords and keys.",
+        "why": "If this file is ever shared or uploaded, other people could use your accounts and run up costs.",
+        "check": "Ask Claude to confirm that this file is left out when code is uploaded. Never send the file to anyone. If it was ever shared, change the passwords and keys in it."
+      },
+      "docs": "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository"
+    }
+  ]
+}

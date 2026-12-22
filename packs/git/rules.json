@@ -1,0 +1,213 @@
+{
+  "$schema": "../../schema/pack.schema.json",
+  "id": "git",
+  "name": "git and GitHub",
+  "description": "Sending code to GitHub, erasing saved work, and who can see a project",
+  "programs": {
+    "git": {
+      "names": ["git"],
+      "valueFlags": [
+        "-C",
+        "-c",
+        "--git-dir",
+        "--work-tree",
+        "--namespace",
+        "-o",
+        "--push-option",
+        "--repo",
+        "--receive-pack",
+        "--exec",
+        "-e",
+        "--exclude"
+      ]
+    },
+    "gh": {
+      "names": ["gh"],
+      "valueFlags": [
+        "-R",
+        "--repo",
+        "-d",
+        "--description",
+        "-h",
+        "--homepage",
+        "-g",
+        "--gitignore",
+        "-l",
+        "--license",
+        "-r",
+        "--remote",
+        "-s",
+        "--source",
+        "-t",
+        "--team",
+        "-p",
+        "--template",
+        "--visibility",
+        "--default-branch",
+        "--add-topic",
+        "--remove-topic",
+        "--squash-merge-commit-message"
+      ]
+    }
+  },
+  "rules": [
+    {
+      "id": "github-made-public",
+      "severity": "critical",
+      "category": "live",
+      "match": [
+        {
+          "type": "command",
+          "program": "gh",
+          "subcommand": ["repo edit"],
+          "flagsAny": ["--visibility=public"]
+        },
+        {
+          "type": "command",
+          "program": "gh",
+          "subcommand": ["repo create", "repo new"],
+          "flagsAny": ["--public"]
+        }
+      ],
+      "text": {
+        "happened": "A project on GitHub is now public.",
+        "attempted": "Claude tried to make a project on GitHub public.",
+        "why": "Anyone on the internet can see and copy it, including its older versions. Making it private again does not remove copies people already made.",
+        "check": "Open the project on GitHub and look through it for passwords, keys or customer details. Change any password or key you find. To hide the project again, use Settings, then Danger Zone."
+      },
+      "docs": "https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/managing-repository-settings/setting-repository-visibility"
+    },
+    {
+      "id": "github-project-deleted",
+      "severity": "critical",
+      "category": "irreversible",
+      "match": [
+        {
+          "type": "command",
+          "program": "gh",
+          "subcommand": ["repo delete"]
+        }
+      ],
+      "show": true,
+      "text": {
+        "happened": "A whole project was deleted from GitHub.",
+        "attempted": "Claude tried to delete a whole project from GitHub.",
+        "why": "The online copy of the code and its discussions are gone. GitHub can often restore a deleted project within 90 days, but not always.",
+        "check": "If you did not want this, act now: on GitHub go to your account Settings, then Repositories, then Deleted repositories. Keep any copy that is still on your computer."
+      },
+      "docs": "https://docs.github.com/en/repositories/creating-and-managing-repositories/restoring-a-deleted-repository"
+    },
+    {
+      "id": "online-history-overwritten",
+      "severity": "critical",
+      "category": "irreversible",
+      "match": [
+        {
+          "type": "command",
+          "program": "git",
+          "subcommand": ["push"],
+          "flagsAny": ["--force", "-f", "--force-with-lease", "--mirror"],
+          "flagsNone": ["--dry-run", "-n", "--delete", "-d"],
+          "proof": "required"
+        },
+        {
+          "type": "command",
+          "program": "git",
+          "subcommand": ["push"],
+          "argsAny": ["+*"],
+          "flagsNone": ["--dry-run", "-n", "--delete", "-d"],
+          "proof": "required"
+        }
+      ],
+      "output": {
+        "happened": ["*...* -> *(forced update)*"],
+        "failed": ["*[rejected]*", "*[remote rejected]*", "error: failed to push*", "fatal: *"],
+        "nothing": ["Everything up-to-date*", "*..* -> *", "*[new branch]* -> *", "*[new tag]* -> *"]
+      },
+      "replaces": ["code-uploaded"],
+      "text": {
+        "happened": "The online history of your code was overwritten.",
+        "attempted": "Claude tried to overwrite the online history of your code.",
+        "why": "Saved work that existed only online may be lost, including work by other people.",
+        "check": "Open the project online and check that recent work is still listed. If something is missing, ask Claude to recover it soon, and ask teammates not to update their copies until you know."
+      },
+      "docs": "https://git-scm.com/docs/git-push"
+    },
+    {
+      "id": "unsaved-edits-discarded",
+      "severity": "high",
+      "category": "irreversible",
+      "match": [
+        {
+          "type": "command",
+          "program": "git",
+          "subcommand": ["reset"],
+          "flagsAny": ["--hard"]
+        }
+      ],
+      "output": {
+        "failed": ["fatal: *"]
+      },
+      "text": {
+        "happened": "Project files were put back to an earlier saved version, and any edits not yet saved in git were thrown away.",
+        "attempted": "Claude tried to put project files back to an earlier saved version and throw away unsaved edits.",
+        "why": "Edits that were never saved in git usually cannot be brought back.",
+        "check": "If you had changed files yourself, open them and check that your changes are still there. Your code editor may have its own history of the file."
+      },
+      "docs": "https://git-scm.com/docs/git-reset"
+    },
+    {
+      "id": "untracked-files-deleted",
+      "severity": "high",
+      "category": "irreversible",
+      "match": [
+        {
+          "type": "command",
+          "program": "git",
+          "subcommand": ["clean"],
+          "flagsAny": ["-f", "--force"],
+          "flagsNone": ["-n", "--dry-run"],
+          "unconfirmedFlags": ["-q", "--quiet"],
+          "proof": "or-nothing"
+        }
+      ],
+      "output": {
+        "happened": ["Removing *"],
+        "failed": ["fatal: *"]
+      },
+      "text": {
+        "happened": "Files that had never been saved in git were deleted.",
+        "attempted": "Claude tried to delete files that had never been saved in git.",
+        "why": "They do not go to the trash, and git has no copy to restore. New documents, images or settings files can be among them.",
+        "check": "Look through the project folder for anything you added recently. If something is missing, restore it from a backup."
+      },
+      "docs": "https://git-scm.com/docs/git-clean"
+    },
+    {
+      "id": "code-uploaded",
+      "severity": "low",
+      "category": "live",
+      "match": [
+        {
+          "type": "command",
+          "program": "git",
+          "subcommand": ["push"],
+          "flagsNone": ["--dry-run", "-n", "--delete", "-d"],
+          "argsNone": [":*"]
+        }
+      ],
+      "output": {
+        "happened": ["*..* -> *", "*[new branch]* -> *", "*[new tag]* -> *"],
+        "failed": ["*[rejected]*", "*[remote rejected]*", "error: failed to push*", "fatal: *"],
+        "nothing": ["Everything up-to-date*"]
+      },
+      "text": {
+        "happened": "Your code was sent to its online home, such as GitHub.",
+        "attempted": "Claude tried to send your code to its online home, such as GitHub.",
+        "why": "If the project is public, anyone can now see this code. If a hosting service is connected to it, your website or app may update by itself.",
+        "check": "Open the project online and check whether it says Public or Private. If a live site is connected, open the site and check that it still works."
+      },
+      "docs": "https://git-scm.com/docs/git-push"
+    }
+  ]
+}

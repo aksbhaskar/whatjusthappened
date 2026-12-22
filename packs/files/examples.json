@@ -1,0 +1,176 @@
+[
+  {
+    "rule": "data-file-deleted",
+    "expect": "happened",
+    "why": "Deleting a database file",
+    "command": "rm data/shop.sqlite",
+    "output": "",
+    "exitCode": 0
+  },
+  {
+    "rule": "data-file-deleted",
+    "expect": "happened",
+    "why": "The same on Windows",
+    "tool": "PowerShell",
+    "command": "Remove-Item \"C:\\Users\\Sam Lee\\shop\\data.db\"",
+    "output": "",
+    "exitCode": 0
+  },
+  {
+    "rule": "data-file-deleted",
+    "expect": "nothing",
+    "why": "A page about databases is not a database",
+    "command": "rm docs/database.md",
+    "output": "",
+    "exitCode": 0
+  },
+  {
+    "rule": "data-file-deleted",
+    "expect": "nothing",
+    "why": "The words are only printed",
+    "command": "echo \"rm data/shop.sqlite\"",
+    "output": "rm data/shop.sqlite",
+    "exitCode": 0
+  },
+  {
+    "rule": "data-file-deleted",
+    "expect": "failed",
+    "why": "The file was not there",
+    "command": "rm data/shop.sqlite",
+    "output": "rm: cannot remove 'data/shop.sqlite': No such file or directory",
+    "exitCode": 1
+  },
+  {
+    "rule": "folder-deleted",
+    "expect": "happened",
+    "why": "Deleting a folder",
+    "command": "rm -rf uploads",
+    "output": "",
+    "exitCode": 0
+  },
+  {
+    "rule": "folder-deleted",
+    "expect": "happened",
+    "why": "The same on Windows, with spaces in the name",
+    "tool": "PowerShell",
+    "command": "Remove-Item -Recurse -Force \"C:\\Users\\Sam Lee\\old photos\"",
+    "output": "",
+    "exitCode": 0
+  },
+  {
+    "rule": "folder-deleted",
+    "expect": "nothing",
+    "why": "These folders are rebuilt automatically",
+    "command": "rm -rf node_modules ./dist .next",
+    "output": "",
+    "exitCode": 0
+  },
+  {
+    "rule": "folder-deleted",
+    "expect": "nothing",
+    "why": "One file, not a folder",
+    "command": "rm notes.txt",
+    "output": "",
+    "exitCode": 0
+  },
+  {
+    "rule": "folder-deleted",
+    "expect": "nothing",
+    "why": "A practice run",
+    "tool": "PowerShell",
+    "command": "Remove-Item -Recurse old -WhatIf",
+    "output": "What if: Performing the operation \"Remove Directory\"",
+    "exitCode": 0
+  },
+  {
+    "rule": "folder-deleted",
+    "expect": "attempted",
+    "why": "A later command hides the result",
+    "command": "rm -rf uploads; ls",
+    "output": "index.html",
+    "exitCode": 0
+  },
+  {
+    "rule": "folder-deleted",
+    "expect": "failed",
+    "why": "Not allowed",
+    "command": "rm -rf uploads",
+    "output": "rm: cannot remove 'uploads': Permission denied",
+    "exitCode": 1
+  },
+  {
+    "rule": "open-to-everyone",
+    "expect": "happened",
+    "why": "Everyone can change the folder",
+    "command": "chmod -R 777 public",
+    "output": "",
+    "exitCode": 0
+  },
+  {
+    "rule": "open-to-everyone",
+    "expect": "nothing",
+    "why": "Normal settings for a program",
+    "command": "chmod 755 start.sh",
+    "output": "",
+    "exitCode": 0
+  },
+  {
+    "rule": "open-to-everyone",
+    "expect": "failed",
+    "why": "Not allowed",
+    "command": "chmod 777 public",
+    "output": "chmod: changing permissions of 'public': Operation not permitted",
+    "exitCode": 1
+  },
+  {
+    "rule": "secrets-file-changed",
+    "expect": "happened",
+    "why": "Writing a settings file",
+    "tool": "Write",
+    "input": {
+      "file_path": "/home/sam/shop/.env",
+      "content": "API_KEY=example"
+    },
+    "output": "File created successfully"
+  },
+  {
+    "rule": "secrets-file-changed",
+    "expect": "happened",
+    "why": "Adding a line from the command line",
+    "command": "echo \"API_KEY=example\" >> .env.local",
+    "output": "",
+    "exitCode": 0
+  },
+  {
+    "rule": "secrets-file-changed",
+    "expect": "nothing",
+    "why": "A blank example is meant to be shared",
+    "tool": "Write",
+    "input": {
+      "file_path": "/home/sam/shop/.env.example",
+      "content": "API_KEY="
+    },
+    "output": "File created successfully"
+  },
+  {
+    "rule": "secrets-file-changed",
+    "expect": "nothing",
+    "why": "Only reading it",
+    "command": "cat .env | wc -l",
+    "output": "3",
+    "exitCode": 0
+  },
+  {
+    "rule": "secrets-file-changed",
+    "expect": "failed",
+    "why": "The edit did not go through",
+    "tool": "Edit",
+    "input": {
+      "file_path": "C:\\Users\\Sam Lee\\shop\\.env",
+      "old_string": "a",
+      "new_string": "b"
+    },
+    "output": "String to replace not found in file.",
+    "exitCode": 1
+  }
+]

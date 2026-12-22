@@ -1,0 +1,211 @@
+{
+  "$schema": "../../schema/pack.schema.json",
+  "id": "supabase",
+  "name": "Supabase",
+  "description": "Online databases, online functions, stored keys and whole projects",
+  "programs": {
+    "supabase": {
+      "names": ["supabase"],
+      "valueFlags": [
+        "--password",
+        "-p",
+        "--log-level",
+        "--output-format",
+        "--output",
+        "-o",
+        "--profile",
+        "--workdir",
+        "--network-id",
+        "--dns-resolver",
+        "--agent",
+        "--stack",
+        "--db-url",
+        "--project-ref",
+        "--import-map",
+        "--jobs",
+        "-j",
+        "--env-file",
+        "--sql-paths",
+        "--version",
+        "--last"
+      ]
+    }
+  },
+  "rules": [
+    {
+      "id": "project-deleted",
+      "severity": "critical",
+      "category": "irreversible",
+      "match": [
+        {
+          "type": "command",
+          "program": "supabase",
+          "subcommand": ["projects delete"]
+        }
+      ],
+      "text": {
+        "happened": "A whole Supabase project was deleted, including its database, stored files and backups.",
+        "attempted": "Claude tried to delete a whole Supabase project, including its database, stored files and backups.",
+        "why": "Supabase says deleted projects cannot be recovered. Any app that used it has stopped working.",
+        "check": "Check your Supabase dashboard to see which projects are left. Look for any copy of the data you saved yourself, because Supabase cannot restore it."
+      },
+      "docs": "https://supabase.com/docs/guides/platform/delete-project"
+    },
+    {
+      "id": "online-database-erased",
+      "severity": "critical",
+      "category": "irreversible",
+      "match": [
+        {
+          "type": "command",
+          "program": "supabase",
+          "subcommand": ["db reset"],
+          "flagsAny": ["--remote", "--linked", "--db-url"],
+          "flagsNone": ["--local", "--db-url=*localhost*", "--db-url=*127.0.0.1*", "--remote=*localhost*", "--remote=*127.0.0.1*"]
+        }
+      ],
+      "text": {
+        "happened": "An online database was erased and rebuilt from scratch.",
+        "attempted": "Claude tried to erase an online database and rebuild it from scratch.",
+        "why": "Everything stored in it, such as customers and orders, was removed. Only the structure and any sample data come back.",
+        "check": "Open your Supabase dashboard and look at your tables. If real information is missing, stop using the app and look under Database, then Backups. Daily backups come only with paid plans."
+      },
+      "docs": "https://supabase.com/docs/reference/cli/supabase-db-reset"
+    },
+    {
+      "id": "online-database-changed",
+      "severity": "high",
+      "category": "data",
+      "match": [
+        {
+          "type": "command",
+          "program": "supabase",
+          "subcommand": ["db push"],
+          "flagsAny": ["--remote", "--linked", "--db-url"],
+          "flagsNone": [
+            "--dry-run",
+            "--local",
+            "--db-url=*localhost*",
+            "--db-url=*127.0.0.1*",
+            "--remote=*localhost*",
+            "--remote=*127.0.0.1*"
+          ]
+        },
+        {
+          "type": "command",
+          "program": "supabase",
+          "subcommand": ["db push"],
+          "flagsNone": ["--dry-run", "--remote", "--linked", "--db-url", "--local"],
+          "proof": "or-nothing"
+        },
+        {
+          "type": "tool",
+          "tool": "mcp__*supabase*__apply_migration",
+          "proof": "required"
+        }
+      ],
+      "output": {
+        "happened": [
+          "Connecting to remote database*",
+          "*\"success\":true*",
+          "*\"success\": true*"
+        ],
+        "nothing": ["Remote database is up to date*"]
+      },
+      "text": {
+        "happened": "The structure of your online database was changed.",
+        "attempted": "Claude tried to change the structure of your online database.",
+        "why": "The live app uses the changed database straight away. Some changes also remove stored information.",
+        "check": "Open your app and try the parts that save or show information. Ask Claude whether the change removed any tables or columns, and whether a backup exists."
+      },
+      "docs": "https://supabase.com/docs/reference/cli/supabase-db-push"
+    },
+    {
+      "id": "function-open-to-anyone",
+      "severity": "high",
+      "category": "access",
+      "match": [
+        {
+          "type": "command",
+          "program": "supabase",
+          "subcommand": ["functions deploy"],
+          "flagsAny": ["--no-verify-jwt"]
+        },
+        {
+          "type": "tool",
+          "tool": "mcp__*supabase*__deploy_edge_function",
+          "input": {
+            "verify_jwt": false
+          },
+          "proof": "required"
+        }
+      ],
+      "output": {
+        "happened": [
+          "*\"status\":\"ACTIVE\"*",
+          "*\"status\": \"ACTIVE\"*",
+          "Deployed Function*"
+        ]
+      },
+      "replaces": ["function-online"],
+      "text": {
+        "happened": "A piece of your app was put online with the built-in sign-in check switched off.",
+        "attempted": "Claude tried to put a piece of your app online with the built-in sign-in check switched off.",
+        "why": "Anyone who knows its address can use it, unless its own code checks who is calling. That can expose data or run up costs.",
+        "check": "Ask Claude why the check is off and what stops a stranger from using it. This is normal for messages from services such as Stripe, but only if the code verifies them."
+      },
+      "docs": "https://supabase.com/docs/guides/functions/function-configuration"
+    },
+    {
+      "id": "stored-keys-changed",
+      "severity": "medium",
+      "category": "secrets",
+      "match": [
+        {
+          "type": "command",
+          "program": "supabase",
+          "subcommand": ["secrets set", "secrets unset"]
+        }
+      ],
+      "text": {
+        "happened": "Passwords or keys stored in your Supabase project were changed.",
+        "attempted": "Claude tried to change passwords or keys stored in your Supabase project.",
+        "why": "Parts of your app that use them, such as payments or email, may stop working if a value is wrong.",
+        "check": "Try the parts of your app that use these keys. If a real key was typed into this conversation, consider replacing it with a new one."
+      },
+      "docs": "https://supabase.com/docs/reference/cli/supabase-secrets-set"
+    },
+    {
+      "id": "function-online",
+      "severity": "medium",
+      "category": "live",
+      "match": [
+        {
+          "type": "command",
+          "program": "supabase",
+          "subcommand": ["functions deploy"],
+          "flagsNone": ["--no-verify-jwt"]
+        },
+        {
+          "type": "tool",
+          "tool": "mcp__*supabase*__deploy_edge_function",
+          "proof": "required"
+        }
+      ],
+      "output": {
+        "happened": [
+          "*\"status\":\"ACTIVE\"*",
+          "*\"status\": \"ACTIVE\"*",
+          "Deployed Function*"
+        ]
+      },
+      "text": {
+        "happened": "A piece of your app that runs on Supabase was put online.",
+        "attempted": "Claude tried to put a piece of your app online on Supabase.",
+        "why": "The live app may start using this version straight away, including any mistakes in it.",
+        "check": "Try the part of your app that uses it. In the Supabase dashboard, open Edge Functions and check for errors."
+      },
+      "docs": "https://supabase.com/docs/guides/functions/deploy"
+    }
+  ]
+}

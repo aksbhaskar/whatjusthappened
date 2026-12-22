@@ -1,0 +1,218 @@
+[
+  {
+    "rule": "project-deleted",
+    "expect": "happened",
+    "why": "Deleting a project",
+    "command": "supabase projects delete abcdefghijklmnopqrst --yes",
+    "output": "Deleted project: shop",
+    "exitCode": 0
+  },
+  {
+    "rule": "project-deleted",
+    "expect": "nothing",
+    "why": "Only listing projects",
+    "command": "supabase projects list",
+    "output": "shop",
+    "exitCode": 0
+  },
+  {
+    "rule": "project-deleted",
+    "expect": "failed",
+    "why": "Not signed in",
+    "command": "supabase projects delete abcdefghijklmnopqrst",
+    "output": "Access token not provided",
+    "exitCode": 1
+  },
+  {
+    "rule": "online-database-erased",
+    "expect": "happened",
+    "why": "Erasing the connected online database",
+    "command": "npx supabase db reset --linked",
+    "output": "Resetting remote database...",
+    "exitCode": 0
+  },
+  {
+    "rule": "online-database-erased",
+    "expect": "happened",
+    "why": "The newer way to say the same thing",
+    "command": "supabase db reset --remote --yes",
+    "output": "Finished",
+    "exitCode": 0
+  },
+  {
+    "rule": "online-database-erased",
+    "expect": "nothing",
+    "why": "The test copy on this computer",
+    "command": "supabase db reset",
+    "output": "Resetting local database...",
+    "exitCode": 0
+  },
+  {
+    "rule": "online-database-erased",
+    "expect": "nothing",
+    "why": "An address on this computer",
+    "command": "supabase db reset --db-url postgresql://postgres@localhost:54322/postgres",
+    "output": "Finished",
+    "exitCode": 0
+  },
+  {
+    "rule": "online-database-erased",
+    "expect": "failed",
+    "why": "It was cancelled",
+    "command": "supabase db reset --linked",
+    "output": "context canceled",
+    "exitCode": 1
+  },
+  {
+    "rule": "online-database-changed",
+    "expect": "happened",
+    "why": "Changing the online database",
+    "command": "supabase db push --linked",
+    "output": "Applying migration 001_orders.sql...\nFinished supabase db push.",
+    "exitCode": 0
+  },
+  {
+    "rule": "online-database-changed",
+    "expect": "happened",
+    "why": "Older versions go online without being told",
+    "command": "supabase db push",
+    "output": "Connecting to remote database...\nApplying migration 001_orders.sql...",
+    "exitCode": 0
+  },
+  {
+    "rule": "online-database-changed",
+    "expect": "nothing",
+    "why": "Newer versions use this computer unless told",
+    "command": "supabase db push",
+    "output": "Applying migration 001_orders.sql...",
+    "exitCode": 0
+  },
+  {
+    "rule": "online-database-changed",
+    "expect": "nothing",
+    "why": "A practice run",
+    "command": "supabase db push --linked --dry-run",
+    "output": "Would push these migrations",
+    "exitCode": 0
+  },
+  {
+    "rule": "online-database-changed",
+    "expect": "failed",
+    "why": "The change was refused",
+    "command": "supabase db push --linked",
+    "output": "ERROR: relation \"orders\" already exists",
+    "exitCode": 1
+  },
+  {
+    "rule": "online-database-changed",
+    "expect": "happened",
+    "why": "Through the Supabase connector",
+    "tool": "mcp__supabase__apply_migration",
+    "input": {
+      "project_id": "example",
+      "name": "add_orders",
+      "query": "create table orders (id int)"
+    },
+    "output": "{\"success\":true}",
+    "exitCode": 0
+  },
+  {
+    "rule": "online-database-changed",
+    "expect": "attempted",
+    "why": "The connector gave an answer that proves nothing",
+    "tool": "mcp__supabase__apply_migration",
+    "input": {
+      "project_id": "example",
+      "name": "drop_orders",
+      "query": "drop table orders"
+    },
+    "output": "Please confirm this change.",
+    "exitCode": 0
+  },
+  {
+    "rule": "function-open-to-anyone",
+    "expect": "happened",
+    "why": "The sign-in check is off",
+    "command": "supabase functions deploy webhook --no-verify-jwt",
+    "output": "Deployed Functions on project example: webhook",
+    "exitCode": 0
+  },
+  {
+    "rule": "function-open-to-anyone",
+    "expect": "nothing",
+    "why": "Running it on this computer only",
+    "command": "supabase functions serve webhook --no-verify-jwt",
+    "output": "Serving functions",
+    "exitCode": 0
+  },
+  {
+    "rule": "function-open-to-anyone",
+    "expect": "failed",
+    "why": "The code was broken",
+    "command": "supabase functions deploy webhook --no-verify-jwt",
+    "output": "failed to bundle function",
+    "exitCode": 1
+  },
+  {
+    "rule": "function-open-to-anyone",
+    "expect": "happened",
+    "why": "Through the Supabase connector",
+    "tool": "mcp__supabase__deploy_edge_function",
+    "input": {
+      "project_id": "example",
+      "name": "webhook",
+      "verify_jwt": false,
+      "files": []
+    },
+    "output": "{\"name\":\"webhook\",\"status\":\"ACTIVE\"}",
+    "exitCode": 0
+  },
+  {
+    "rule": "stored-keys-changed",
+    "expect": "happened",
+    "why": "Setting a value",
+    "command": "supabase secrets set --env-file ./supabase/.env.local",
+    "output": "Finished supabase secrets set.",
+    "exitCode": 0
+  },
+  {
+    "rule": "stored-keys-changed",
+    "expect": "nothing",
+    "why": "Only listing names",
+    "command": "supabase secrets list",
+    "output": "STRIPE_KEY",
+    "exitCode": 0
+  },
+  {
+    "rule": "stored-keys-changed",
+    "expect": "failed",
+    "why": "Not signed in",
+    "command": "supabase secrets set STRIPE_KEY=example",
+    "output": "Access token not provided",
+    "exitCode": 1
+  },
+  {
+    "rule": "function-online",
+    "expect": "happened",
+    "why": "Putting a function online",
+    "command": "supabase functions deploy hello",
+    "output": "Deployed Functions on project example: hello",
+    "exitCode": 0
+  },
+  {
+    "rule": "function-online",
+    "expect": "nothing",
+    "why": "Making a new empty one on this computer",
+    "command": "supabase functions new hello",
+    "output": "Created new Function",
+    "exitCode": 0
+  },
+  {
+    "rule": "function-online",
+    "expect": "failed",
+    "why": "The code was broken",
+    "command": "supabase functions deploy hello",
+    "output": "failed to bundle function",
+    "exitCode": 1
+  }
+]

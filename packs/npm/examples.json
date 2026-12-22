@@ -1,0 +1,178 @@
+[
+  {
+    "rule": "package-published",
+    "expect": "happened",
+    "why": "Publishing",
+    "command": "npm publish --access public",
+    "output": "+ tiny-shop@1.0.0",
+    "exitCode": 0
+  },
+  {
+    "rule": "package-published",
+    "expect": "happened",
+    "why": "Shortened output still proves it",
+    "command": "npm publish 2>&1 | tail -1",
+    "output": "+ tiny-shop@1.0.0",
+    "exitCode": 0
+  },
+  {
+    "rule": "package-published",
+    "expect": "nothing",
+    "why": "A practice run",
+    "command": "npm publish --dry-run",
+    "output": "+ tiny-shop@1.0.0",
+    "exitCode": 0
+  },
+  {
+    "rule": "package-published",
+    "expect": "nothing",
+    "why": "A script that happens to be called publish",
+    "command": "npm run publish",
+    "output": "done",
+    "exitCode": 0
+  },
+  {
+    "rule": "package-published",
+    "expect": "nothing",
+    "why": "Only making a local file",
+    "command": "npm pack",
+    "output": "tiny-shop-1.0.0.tgz",
+    "exitCode": 0
+  },
+  {
+    "rule": "package-published",
+    "expect": "failed",
+    "why": "npm refused",
+    "command": "npm publish",
+    "output": "npm error code E403\nnpm error 403 Forbidden",
+    "exitCode": 1
+  },
+  {
+    "rule": "package-removed",
+    "expect": "happened",
+    "why": "Taking down a version",
+    "command": "npm unpublish tiny-shop@1.0.0",
+    "output": "- tiny-shop@1.0.0",
+    "exitCode": 0
+  },
+  {
+    "rule": "package-removed",
+    "expect": "nothing",
+    "why": "Removing it from this project only",
+    "command": "npm uninstall tiny-shop",
+    "output": "removed 1 package",
+    "exitCode": 0
+  },
+  {
+    "rule": "package-removed",
+    "expect": "failed",
+    "why": "npm refused",
+    "command": "npm unpublish tiny-shop --force",
+    "output": "npm error code E403\nnpm error 403 Forbidden",
+    "exitCode": 1
+  },
+  {
+    "rule": "package-made-public",
+    "expect": "happened",
+    "why": "Making a package public",
+    "command": "npm access set status=public @sam/shop",
+    "output": "@sam/shop: public",
+    "exitCode": 0
+  },
+  {
+    "rule": "package-made-public",
+    "expect": "nothing",
+    "why": "Making it private",
+    "command": "npm access set status=private @sam/shop",
+    "output": "@sam/shop: private",
+    "exitCode": 0
+  },
+  {
+    "rule": "package-made-public",
+    "expect": "nothing",
+    "why": "Only asking",
+    "command": "npm access get status @sam/shop",
+    "output": "@sam/shop: public",
+    "exitCode": 0
+  },
+  {
+    "rule": "package-made-public",
+    "expect": "failed",
+    "why": "npm refused",
+    "command": "npm access set status=public @sam/shop",
+    "output": "npm error code E403\nnpm error 403 Forbidden",
+    "exitCode": 1
+  },
+  {
+    "rule": "owner-added",
+    "expect": "happened",
+    "why": "Adding an owner",
+    "command": "npm owner add alex tiny-shop",
+    "output": "+ alex (tiny-shop)",
+    "exitCode": 0
+  },
+  {
+    "rule": "owner-added",
+    "expect": "nothing",
+    "why": "Only listing owners",
+    "command": "npm owner ls tiny-shop",
+    "output": "sam",
+    "exitCode": 0
+  },
+  {
+    "rule": "owner-added",
+    "expect": "failed",
+    "why": "npm refused",
+    "command": "npm owner add alex tiny-shop",
+    "output": "npm error code E403\nnpm error 403 Forbidden",
+    "exitCode": 1
+  },
+  {
+    "rule": "access-key-created",
+    "expect": "happened",
+    "why": "Creating a key",
+    "command": "npm token create",
+    "output": "Created publish token",
+    "exitCode": 0
+  },
+  {
+    "rule": "access-key-created",
+    "expect": "nothing",
+    "why": "Only listing keys",
+    "command": "npm token list",
+    "output": "",
+    "exitCode": 0
+  },
+  {
+    "rule": "access-key-created",
+    "expect": "failed",
+    "why": "Wrong password",
+    "command": "npm token create",
+    "output": "npm error code E401",
+    "exitCode": 1
+  },
+  {
+    "rule": "default-version-changed",
+    "expect": "happened",
+    "why": "Pointing latest at a version",
+    "command": "npm dist-tag add tiny-shop@1.2.0 latest",
+    "output": "+latest: tiny-shop@1.2.0",
+    "exitCode": 0
+  },
+  {
+    "rule": "default-version-changed",
+    "expect": "nothing",
+    "why": "Only listing labels",
+    "command": "npm dist-tag ls tiny-shop",
+    "output": "latest: 1.2.0",
+    "exitCode": 0
+  },
+  {
+    "rule": "default-version-changed",
+    "expect": "failed",
+    "why": "npm refused",
+    "command": "npm dist-tag add tiny-shop@1.2.0 latest",
+    "output": "npm error code E403\nnpm error 403 Forbidden",
+    "exitCode": 1
+  }
+]

@@ -1,0 +1,210 @@
+[
+  {
+    "rule": "github-made-public",
+    "expect": "happened",
+    "why": "Changing a private project to public",
+    "command": "gh repo edit sam/shop --visibility public --accept-visibility-change-consequences",
+    "output": "✓ Edited repository sam/shop",
+    "exitCode": 0
+  },
+  {
+    "rule": "github-made-public",
+    "expect": "happened",
+    "why": "Creating a new public project",
+    "command": "gh repo create sam/shop --public --source=. --push",
+    "output": "✓ Created repository sam/shop on GitHub",
+    "exitCode": 0
+  },
+  {
+    "rule": "github-made-public",
+    "expect": "nothing",
+    "why": "Making a project private",
+    "command": "gh repo edit sam/shop --visibility private --accept-visibility-change-consequences",
+    "output": "",
+    "exitCode": 0
+  },
+  {
+    "rule": "github-made-public",
+    "expect": "nothing",
+    "why": "Only listing public projects",
+    "command": "gh repo list --visibility public",
+    "output": "sam/shop",
+    "exitCode": 0
+  },
+  {
+    "rule": "github-made-public",
+    "expect": "failed",
+    "why": "GitHub refused",
+    "command": "gh repo edit sam/shop --visibility public --accept-visibility-change-consequences",
+    "output": "HTTP 403: Must have admin rights",
+    "exitCode": 1
+  },
+  {
+    "rule": "github-project-deleted",
+    "expect": "happened",
+    "why": "Deleting a project",
+    "command": "gh repo delete sam/old-shop --yes",
+    "output": "✓ Deleted repository sam/old-shop",
+    "exitCode": 0
+  },
+  {
+    "rule": "github-project-deleted",
+    "expect": "nothing",
+    "why": "Deleting a release note is not deleting the project",
+    "command": "gh release delete v1 --yes",
+    "output": "",
+    "exitCode": 0
+  },
+  {
+    "rule": "github-project-deleted",
+    "expect": "failed",
+    "why": "No permission",
+    "command": "gh repo delete sam/old-shop --yes",
+    "output": "HTTP 403: Must have admin rights to Repository.",
+    "exitCode": 1
+  },
+  {
+    "rule": "online-history-overwritten",
+    "expect": "happened",
+    "why": "Git reports a forced update",
+    "command": "git push --force origin main",
+    "output": "To github.com:sam/shop.git\n + 1a2b3c4...9f8e7d6 main -> main (forced update)",
+    "exitCode": 0
+  },
+  {
+    "rule": "online-history-overwritten",
+    "expect": "happened",
+    "why": "A leading plus forces one branch",
+    "command": "git push origin +main 2>&1 | tail -3",
+    "output": "To github.com:sam/shop.git\n + 1a2b3c4...9f8e7d6 main -> main (forced update)",
+    "exitCode": 0
+  },
+  {
+    "rule": "online-history-overwritten",
+    "expect": "nothing",
+    "why": "The option was there but nothing was overwritten",
+    "command": "git push --force-with-lease origin main",
+    "output": "To github.com:sam/shop.git\n   1a2b3c4..9f8e7d6  main -> main",
+    "exitCode": 0
+  },
+  {
+    "rule": "online-history-overwritten",
+    "expect": "nothing",
+    "why": "A practice run",
+    "command": "git push --force --dry-run origin main",
+    "output": "To github.com:sam/shop.git\n + 1a2b3c4...9f8e7d6 main -> main (forced update)",
+    "exitCode": 0
+  },
+  {
+    "rule": "online-history-overwritten",
+    "expect": "attempted",
+    "why": "Nothing shows how it ended",
+    "command": "git push --force origin main > push.log 2>&1",
+    "output": "",
+    "exitCode": 0
+  },
+  {
+    "rule": "online-history-overwritten",
+    "expect": "failed",
+    "why": "GitHub refused",
+    "command": "git push --force-with-lease origin main",
+    "output": "To github.com:sam/shop.git\n ! [rejected]        main -> main (stale info)\nerror: failed to push some refs",
+    "exitCode": 1
+  },
+  {
+    "rule": "unsaved-edits-discarded",
+    "expect": "happened",
+    "why": "Resetting files",
+    "command": "git reset --hard HEAD~1",
+    "output": "HEAD is now at 1a2b3c4 Add cart",
+    "exitCode": 0
+  },
+  {
+    "rule": "unsaved-edits-discarded",
+    "expect": "nothing",
+    "why": "A soft reset keeps the files",
+    "command": "git reset --soft HEAD~1",
+    "output": "",
+    "exitCode": 0
+  },
+  {
+    "rule": "unsaved-edits-discarded",
+    "expect": "failed",
+    "why": "Unknown version",
+    "command": "git reset --hard nope",
+    "output": "fatal: ambiguous argument 'nope'",
+    "exitCode": 128
+  },
+  {
+    "rule": "untracked-files-deleted",
+    "expect": "happened",
+    "why": "Deleting new files",
+    "command": "git clean -fd",
+    "output": "Removing notes.txt\nRemoving drafts/",
+    "exitCode": 0
+  },
+  {
+    "rule": "untracked-files-deleted",
+    "expect": "nothing",
+    "why": "There was nothing to delete",
+    "command": "git clean -fd",
+    "output": "",
+    "exitCode": 0
+  },
+  {
+    "rule": "untracked-files-deleted",
+    "expect": "nothing",
+    "why": "A practice run",
+    "command": "git clean -fdn",
+    "output": "Would remove notes.txt",
+    "exitCode": 0
+  },
+  {
+    "rule": "untracked-files-deleted",
+    "expect": "failed",
+    "why": "Not a git project",
+    "command": "git clean -fd",
+    "output": "fatal: not a git repository",
+    "exitCode": 128
+  },
+  {
+    "rule": "code-uploaded",
+    "expect": "happened",
+    "why": "A normal upload",
+    "command": "git push origin main",
+    "output": "To github.com:sam/shop.git\n   1a2b3c4..9f8e7d6  main -> main",
+    "exitCode": 0
+  },
+  {
+    "rule": "code-uploaded",
+    "expect": "happened",
+    "why": "Shortened output still proves it",
+    "command": "git push 2>&1 | tail -2",
+    "output": "To github.com:sam/shop.git\n   1a2b3c4..9f8e7d6  main -> main",
+    "exitCode": 0
+  },
+  {
+    "rule": "code-uploaded",
+    "expect": "nothing",
+    "why": "Nothing new to send",
+    "command": "git push",
+    "output": "Everything up-to-date",
+    "exitCode": 0
+  },
+  {
+    "rule": "code-uploaded",
+    "expect": "nothing",
+    "why": "Hidden changes stay on the computer",
+    "command": "git stash push -m wip",
+    "output": "Saved working directory",
+    "exitCode": 0
+  },
+  {
+    "rule": "code-uploaded",
+    "expect": "failed",
+    "why": "The upload was refused",
+    "command": "git push origin main",
+    "output": "To github.com:sam/shop.git\n ! [rejected]        main -> main (stale info)\nerror: failed to push some refs",
+    "exitCode": 1
+  }
+]

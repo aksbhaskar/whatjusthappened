@@ -1,0 +1,204 @@
+{
+  "$schema": "../../schema/pack.schema.json",
+  "id": "vercel",
+  "name": "Vercel",
+  "description": "Putting sites online, swapping the live version, deleting projects, settings and purchases",
+  "programs": {
+    "vercel": {
+      "names": ["vercel", "vc"],
+      "valueFlags": [
+        "--cwd",
+        "-Q",
+        "--global-config",
+        "-A",
+        "--local-config",
+        "-S",
+        "--scope",
+        "-t",
+        "--token",
+        "-T",
+        "--team",
+        "-p",
+        "--project",
+        "-e",
+        "--environment",
+        "--target",
+        "--env",
+        "--build-env",
+        "-m",
+        "--meta",
+        "--regions",
+        "--archive",
+        "--delete-project-after",
+        "--timeout",
+        "--value",
+        "--type",
+        "--git-branch",
+        "--confirm-name"
+      ]
+    }
+  },
+  "rules": [
+    {
+      "id": "project-deleted",
+      "severity": "critical",
+      "category": "irreversible",
+      "match": [
+        {
+          "type": "command",
+          "program": "vercel",
+          "subcommand": ["project delete", "project remove", "project rm"]
+        }
+      ],
+      "show": true,
+      "text": {
+        "happened": "A project was deleted from Vercel, along with every version of its site.",
+        "attempted": "Claude tried to delete a project from Vercel, along with every version of its site.",
+        "why": "The site is offline and Vercel says this cannot be undone.",
+        "check": "If people use this site, tell them it is down. If you still have the code, ask Claude to set the project up again. Settings, passwords and web addresses must be added again by hand."
+      },
+      "docs": "https://vercel.com/docs/cli/project"
+    },
+    {
+      "id": "live-site-updated",
+      "severity": "high",
+      "category": "live",
+      "match": [
+        {
+          "type": "command",
+          "program": "vercel",
+          "subcommand": ["", "deploy", "redeploy"],
+          "flagsAny": ["--prod", "--environment=production", "--target=production", "-e=production"],
+          "flagsNone": ["--dry", "--temporary", "-h", "--version", "-v", "--skip-domain"],
+          "argsNone": ["wait"],
+          "unconfirmedFlags": ["--no-wait"]
+        }
+      ],
+      "output": {
+        "failed": ["Error: *"]
+      },
+      "replaces": ["test-site-online"],
+      "text": {
+        "happened": "A new version of your live site was put online.",
+        "attempted": "Claude tried to put a new version of your live site online.",
+        "why": "Visitors now get this version, including any mistakes in it.",
+        "check": "Open your real web address in a private browser window. Try the main things a visitor does, such as signing in or paying. If something is wrong, ask Claude to go back to the previous version."
+      },
+      "docs": "https://vercel.com/docs/cli/deploy"
+    },
+    {
+      "id": "live-version-switched",
+      "severity": "high",
+      "category": "live",
+      "match": [
+        {
+          "type": "command",
+          "program": "vercel",
+          "subcommand": ["promote"],
+          "minArgs": 1,
+          "argsNone": ["status"],
+          "unconfirmedFlags": ["--timeout=0"]
+        },
+        {
+          "type": "command",
+          "program": "vercel",
+          "subcommand": ["rollback"],
+          "minArgs": 1,
+          "argsNone": ["status"],
+          "unconfirmedFlags": ["--timeout=0"]
+        }
+      ],
+      "output": {
+        "failed": ["Error: *"]
+      },
+      "text": {
+        "happened": "Your live site was switched to a different version.",
+        "attempted": "Claude tried to switch your live site to a different version.",
+        "why": "Visitors now see that version, or will within a few minutes. After going back to an older version, later updates may not go live by themselves.",
+        "check": "Open your real web address in a private browser window and check that it shows the version you expect."
+      },
+      "docs": "https://vercel.com/docs/instant-rollback"
+    },
+    {
+      "id": "something-bought",
+      "severity": "high",
+      "category": "cost",
+      "match": [
+        {
+          "type": "command",
+          "program": "vercel",
+          "subcommand": ["domains buy", "domains renew", "domains transfer-in", "buy", "project buy"],
+          "minArgs": 1,
+          "flagsNone": ["-h"]
+        }
+      ],
+      "output": {
+        "failed": ["Error: *"]
+      },
+      "text": {
+        "happened": "Something was bought or renewed on your Vercel account, such as a web address.",
+        "attempted": "Claude tried to buy or renew something on your Vercel account, such as a web address.",
+        "why": "Your payment method may be charged, and some purchases renew every year or month.",
+        "check": "On Vercel open Settings, then Billing, and check the charge. If it renews automatically and you do not want that, switch renewal off."
+      },
+      "docs": "https://vercel.com/docs/cli/domains"
+    },
+    {
+      "id": "site-secrets-changed",
+      "severity": "medium",
+      "category": "secrets",
+      "match": [
+        {
+          "type": "command",
+          "program": "vercel",
+          "subcommand": ["env add", "env update", "env set", "env remove", "env rm"]
+        }
+      ],
+      "output": {
+        "failed": ["Error: *"]
+      },
+      "text": {
+        "happened": "The private settings your site uses on Vercel, such as passwords and keys, were changed.",
+        "attempted": "Claude tried to change the private settings your site uses on Vercel, such as passwords and keys.",
+        "why": "A wrong or missing value can break sign-in, payments or email. New values are used only after the site is next put online.",
+        "check": "On Vercel open the project, then Settings, then Environment Variables. Check that the names listed are the ones you expect. Then ask Claude whether the site needs to be put online again."
+      },
+      "docs": "https://vercel.com/docs/cli/env"
+    },
+    {
+      "id": "test-site-online",
+      "severity": "medium",
+      "category": "live",
+      "match": [
+        {
+          "type": "command",
+          "program": "vercel",
+          "subcommand": ["", "deploy"],
+          "flagsNone": [
+            "--dry",
+            "--temporary",
+            "-h",
+            "--version",
+            "-v",
+            "--prod",
+            "--environment=production",
+            "--target=production",
+            "-e=production"
+          ],
+          "argsNone": ["wait"],
+          "unconfirmedFlags": ["--no-wait"]
+        }
+      ],
+      "output": {
+        "failed": ["Error: *"]
+      },
+      "text": {
+        "happened": "A copy of your site was put online at its own web address.",
+        "attempted": "Claude tried to put a copy of your site online at its own web address.",
+        "why": "Depending on your settings, people with the link may be able to open it. If this is the first time the project has gone online, Vercel makes it the live site straight away.",
+        "check": "Open the link in a private browser window. If you can see the site without signing in, so can anyone else with the link."
+      },
+      "docs": "https://vercel.com/docs/cli/deploy"
+    }
+  ]
+}

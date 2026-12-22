@@ -1,0 +1,186 @@
+[
+  {
+    "rule": "project-deleted",
+    "expect": "happened",
+    "why": "Deleting a project",
+    "command": "vercel project delete old-shop --confirm-name old-shop --scope sam",
+    "output": "Success! Project old-shop removed",
+    "exitCode": 0
+  },
+  {
+    "rule": "project-deleted",
+    "expect": "nothing",
+    "why": "Only listing projects",
+    "command": "vercel project list",
+    "output": "old-shop",
+    "exitCode": 0
+  },
+  {
+    "rule": "project-deleted",
+    "expect": "failed",
+    "why": "The project was not found",
+    "command": "vercel project delete old-shop --confirm-name old-shop",
+    "output": "Error: No such project exists",
+    "exitCode": 1
+  },
+  {
+    "rule": "live-site-updated",
+    "expect": "happened",
+    "why": "Updating the live site",
+    "command": "npx vercel@latest --prod --yes",
+    "output": "Production: https://shop.vercel.app",
+    "exitCode": 0
+  },
+  {
+    "rule": "live-site-updated",
+    "expect": "happened",
+    "why": "The newer way to say the same thing",
+    "command": "vercel deploy --environment=production --token abc",
+    "output": "https://shop.vercel.app",
+    "exitCode": 0
+  },
+  {
+    "rule": "live-site-updated",
+    "expect": "nothing",
+    "why": "Building does not put anything online",
+    "command": "vercel build --prod",
+    "output": "Build completed",
+    "exitCode": 0
+  },
+  {
+    "rule": "live-site-updated",
+    "expect": "nothing",
+    "why": "Online, but visitors are not sent to it",
+    "command": "vercel deploy --prod --skip-domain",
+    "output": "https://shop-abc.vercel.app",
+    "exitCode": 0
+  },
+  {
+    "rule": "live-site-updated",
+    "expect": "attempted",
+    "why": "It did not wait to see how it ended",
+    "command": "vercel --prod --no-wait",
+    "output": "https://shop-abc.vercel.app",
+    "exitCode": 0
+  },
+  {
+    "rule": "live-site-updated",
+    "expect": "failed",
+    "why": "The build broke",
+    "command": "vercel --prod",
+    "output": "Error: Command \"npm run build\" exited with 1",
+    "exitCode": 1
+  },
+  {
+    "rule": "live-version-switched",
+    "expect": "happened",
+    "why": "Going back to an older version",
+    "command": "vercel rollback https://shop-abc.vercel.app",
+    "output": "Success! shop was rolled back",
+    "exitCode": 0
+  },
+  {
+    "rule": "live-version-switched",
+    "expect": "nothing",
+    "why": "Only checking",
+    "command": "vercel promote status",
+    "output": "No deployment promotion in progress",
+    "exitCode": 0
+  },
+  {
+    "rule": "live-version-switched",
+    "expect": "failed",
+    "why": "Unknown version",
+    "command": "vercel promote https://shop-abc.vercel.app --yes",
+    "output": "Error: Can't find the deployment",
+    "exitCode": 1
+  },
+  {
+    "rule": "something-bought",
+    "expect": "happened",
+    "why": "Buying a web address",
+    "command": "vercel domains buy example.com",
+    "output": "Success! Domain example.com purchased",
+    "exitCode": 0
+  },
+  {
+    "rule": "something-bought",
+    "expect": "nothing",
+    "why": "Only asking the price",
+    "command": "vercel domains price example.com",
+    "output": "$12",
+    "exitCode": 0
+  },
+  {
+    "rule": "something-bought",
+    "expect": "nothing",
+    "why": "Adding an address you already own",
+    "command": "vercel domains add example.com shop",
+    "output": "Success!",
+    "exitCode": 0
+  },
+  {
+    "rule": "something-bought",
+    "expect": "failed",
+    "why": "Payment refused",
+    "command": "vercel domains buy example.com",
+    "output": "Error: Your card was declined",
+    "exitCode": 1
+  },
+  {
+    "rule": "site-secrets-changed",
+    "expect": "happened",
+    "why": "Adding a value",
+    "command": "vercel env add API_KEY --environment production < key.txt",
+    "output": "Added Environment Variable API_KEY",
+    "exitCode": 0
+  },
+  {
+    "rule": "site-secrets-changed",
+    "expect": "nothing",
+    "why": "Only listing names",
+    "command": "vercel env ls",
+    "output": "API_KEY",
+    "exitCode": 0
+  },
+  {
+    "rule": "site-secrets-changed",
+    "expect": "failed",
+    "why": "It already exists",
+    "command": "vercel env add API_KEY --environment production < key.txt",
+    "output": "Error: The variable already exists",
+    "exitCode": 1
+  },
+  {
+    "rule": "test-site-online",
+    "expect": "happened",
+    "why": "Putting a copy online",
+    "command": "vercel",
+    "output": "Preview: https://shop-abc.vercel.app",
+    "exitCode": 0
+  },
+  {
+    "rule": "test-site-online",
+    "expect": "nothing",
+    "why": "A practice run",
+    "command": "vercel deploy --dry",
+    "output": "Detected Next.js",
+    "exitCode": 0
+  },
+  {
+    "rule": "test-site-online",
+    "expect": "nothing",
+    "why": "Running it on this computer only",
+    "command": "vercel dev",
+    "output": "Ready!",
+    "exitCode": 0
+  },
+  {
+    "rule": "test-site-online",
+    "expect": "failed",
+    "why": "Not signed in",
+    "command": "vercel deploy",
+    "output": "Error: No existing credentials found",
+    "exitCode": 1
+  }
+]
