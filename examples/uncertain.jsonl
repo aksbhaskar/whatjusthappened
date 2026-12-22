@@ -1,0 +1,6 @@
+{"type":"user","isSidechain":false,"uuid":"u_000016","promptId":"prompt_000017","message":{"role":"user","content":"Reset the test database and publish the package"}}
+{"type":"assistant","isSidechain":false,"uuid":"a_000019","message":{"role":"assistant","stop_reason":"tool_use","content":[{"type":"tool_use","id":"toolu_000018","name":"Bash","input":{"command":"supabase db reset --linked --yes || true"}}]}}
+{"type":"user","isSidechain":false,"uuid":"r_000020","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_000018","content":"","is_error":false}]},"toolUseResult":{"stdout":"","stderr":"","interrupted":false}}
+{"type":"assistant","isSidechain":false,"uuid":"a_000022","message":{"role":"assistant","stop_reason":"tool_use","content":[{"type":"tool_use","id":"toolu_000021","name":"Bash","input":{"command":"npm publish"}}]}}
+{"type":"user","isSidechain":false,"uuid":"r_000023","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_000021","content":"Exit code 1\nnpm error code E403","is_error":true}]},"toolUseResult":"Error: Exit code 1\nnpm error code E403"}
+{"type":"assistant","isSidechain":false,"uuid":"a_000024","message":{"role":"assistant","stop_reason":"end_turn","content":[{"type":"text","text":"I hit a problem publishing."}]}}
