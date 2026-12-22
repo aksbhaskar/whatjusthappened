@@ -1,0 +1,263 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "whatjusthappened rule pack",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "description", "rules"],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "Same as the folder name"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 40,
+      "description": "The name people know the service by"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 10,
+      "maxLength": 200
+    },
+    "programs": {
+      "type": "object",
+      "description": "Command-line programs the rules look for",
+      "additionalProperties": {
+        "$ref": "#/$defs/program"
+      }
+    },
+    "rules": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/rule"
+      }
+    }
+  },
+  "$defs": {
+    "strings": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      }
+    },
+    "subcommands": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "maxLength": 120
+      }
+    },
+    "program": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["names"],
+      "properties": {
+        "names": {
+          "$ref": "#/$defs/strings",
+          "description": "Lower-case names, without .exe or .cmd"
+        },
+        "shell": {
+          "enum": ["bash", "powershell"],
+          "description": "Only look in this kind of shell"
+        },
+        "style": {
+          "const": "powershell",
+          "description": "Options look like -Recurse and may be shortened"
+        },
+        "valueFlags": {
+          "$ref": "#/$defs/strings",
+          "description": "Options followed by a separate value, such as --token abc"
+        }
+      }
+    },
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "severity", "category", "match", "text", "docs"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "severity": {
+          "enum": ["critical", "high", "medium", "low"]
+        },
+        "category": {
+          "enum": ["irreversible", "live", "cost", "data", "secrets", "access"]
+        },
+        "match": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/match"
+          },
+          "description": "The rule applies when any one of these matches"
+        },
+        "output": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Lines of output that show how it ended. * means any characters.",
+          "properties": {
+            "happened": {
+              "$ref": "#/$defs/strings"
+            },
+            "failed": {
+              "$ref": "#/$defs/strings"
+            },
+            "nothing": {
+              "$ref": "#/$defs/strings"
+            }
+          }
+        },
+        "text": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["happened", "attempted", "why", "check"],
+          "properties": {
+            "happened": {
+              "type": "string",
+              "minLength": 15,
+              "maxLength": 200
+            },
+            "attempted": {
+              "type": "string",
+              "minLength": 15,
+              "maxLength": 200
+            },
+            "why": {
+              "type": "string",
+              "minLength": 15,
+              "maxLength": 300
+            },
+            "check": {
+              "type": "string",
+              "minLength": 15,
+              "maxLength": 300
+            }
+          }
+        },
+        "show": {
+          "const": true,
+          "description": "Add the names from the command to the note. Never use this where a name could be a password or key."
+        },
+        "replaces": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          },
+          "description": "Less specific rules in this pack to hide when this one matches the same command"
+        },
+        "docs": {
+          "type": "string",
+          "pattern": "^https://[^\\s]+$",
+          "maxLength": 300
+        }
+      }
+    },
+    "match": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "program"],
+          "properties": {
+            "type": {
+              "const": "command"
+            },
+            "program": {
+              "type": "string"
+            },
+            "subcommand": {
+              "$ref": "#/$defs/subcommands",
+              "description": "Leading plain words, such as \"db push\". An empty string means no plain words at all."
+            },
+            "flagsAny": {
+              "$ref": "#/$defs/strings"
+            },
+            "flagsNone": {
+              "$ref": "#/$defs/strings"
+            },
+            "argsAny": {
+              "$ref": "#/$defs/strings"
+            },
+            "argsNone": {
+              "$ref": "#/$defs/strings"
+            },
+            "minArgs": {
+              "type": "integer"
+            },
+            "pathsAny": {
+              "$ref": "#/$defs/strings",
+              "description": "File names to look for"
+            },
+            "pathsIgnore": {
+              "$ref": "#/$defs/strings",
+              "description": "Harmless files and folders"
+            },
+            "unconfirmedFlags": {
+              "$ref": "#/$defs/strings",
+              "description": "Options that make the command return before the work is finished"
+            },
+            "proof": {
+              "enum": ["required", "or-nothing"],
+              "description": "Success must be visible in output.happened. Without it the result is unclear (required) or ignored (or-nothing)."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "pathsAny"],
+          "properties": {
+            "type": {
+              "const": "write"
+            },
+            "pathsAny": {
+              "$ref": "#/$defs/strings"
+            },
+            "pathsNone": {
+              "$ref": "#/$defs/strings"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "tool"],
+          "properties": {
+            "type": {
+              "const": "tool"
+            },
+            "tool": {
+              "type": "string",
+              "minLength": 3
+            },
+            "input": {
+              "type": "object",
+              "additionalProperties": {
+                "enum": [
+                  true,
+                  false
+                ]
+              }
+            },
+            "proof": {
+              "enum": ["required", "or-nothing"]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

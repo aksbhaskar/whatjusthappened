@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "whatjusthappened pack examples",
+  "type": "array",
+  "minItems": 3,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["rule", "expect", "why"],
+    "properties": {
+      "rule": {
+        "type": "string"
+      },
+      "expect": {
+        "enum": ["happened", "attempted", "failed", "nothing"]
+      },
+      "why": {
+        "type": "string",
+        "minLength": 5,
+        "description": "What this example proves"
+      },
+      "tool": {
+        "type": "string",
+        "description": "Bash when left out"
+      },
+      "command": {
+        "type": "string"
+      },
+      "input": {
+        "type": "object"
+      },
+      "output": {
+        "type": "string"
+      },
+      "exitCode": {
+        "type": "integer"
+      }
+    }
+  }
+}

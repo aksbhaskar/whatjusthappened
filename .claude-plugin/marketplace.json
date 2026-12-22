@@ -1,0 +1,17 @@
+{
+  "name": "whatjusthappened",
+  "description": "Plain-English notes about what a finished task means for you",
+  "owner": {
+    "name": "Akshat Bhaskar",
+    "url": "https://github.com/aksbhaskar"
+  },
+  "plugins": [
+    {
+      "name": "whatjusthappened",
+      "source": "./",
+      "description": "After each task, a short plain-English note on what cannot be undone, what is now public or live, what could cost money, and what to check by hand.",
+      "category": "productivity",
+      "tags": ["plain-english", "beginners", "summary"]
+    }
+  ]
+}

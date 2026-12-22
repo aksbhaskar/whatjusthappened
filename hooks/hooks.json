@@ -1,0 +1,17 @@
+{
+  "description": "Shows a short plain-English note after a task when something important happened",
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/stop.js"],
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
+}

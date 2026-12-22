@@ -1,0 +1,14 @@
+{
+  "name": "whatjusthappened",
+  "displayName": "What Just Happened",
+  "version": "0.1.0",
+  "description": "After each task, a short plain-English note on what cannot be undone, what is now public or live, what could cost money, and what to check by hand.",
+  "author": {
+    "name": "Akshat Bhaskar",
+    "url": "https://github.com/aksbhaskar"
+  },
+  "homepage": "https://github.com/aksbhaskar/whatjusthappened#readme",
+  "repository": "https://github.com/aksbhaskar/whatjusthappened",
+  "license": "MIT",
+  "keywords": ["plain-english", "beginners", "summary", "safety", "hooks"]
+}

@@ -1,0 +1,19 @@
+{
+  "name": "whatjusthappened",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Plain-English notes about what a finished Claude Code task means for you",
+  "license": "MIT",
+  "author": "Akshat Bhaskar",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aksbhaskar/whatjusthappened.git"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test",
+    "explain": "node cli/whatjusthappened.js"
+  }
+}
