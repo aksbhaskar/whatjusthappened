@@ -34,7 +34,7 @@
           "type": "command",
           "program": "remove-item",
           "pathsAny": ["*.db", "*.db3", "*.sqlite", "*.sqlite3", "*.mdb", "*.dump", "*.bak"],
-          "flagsNone": ["-WhatIf"]
+          "flagsNone": ["-WhatIf", "-wi"]
         }
       ],
       "show": true,
@@ -92,7 +92,7 @@
           "type": "command",
           "program": "remove-item",
           "flagsAny": ["-Recurse"],
-          "flagsNone": ["-WhatIf"],
+          "flagsNone": ["-WhatIf", "-wi"],
           "pathsIgnore": [
             "node_modules",
             "dist",

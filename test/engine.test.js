@@ -96,6 +96,9 @@ describe('Windows', () => {
     }
   });
   test('rebuilt folders are ignored', () => assert.deepEqual(ps('Remove-Item -Recurse -Force .\\app\\node_modules'), []));
+  test('a practice run is ignored, in both spellings', () => {
+    for (const c of ['Remove-Item uploads -Recurse -WhatIf', 'Remove-Item uploads -Recurse -wi', 'Remove-Item shop.db -wi']) assert.deepEqual(ps(c), [], c);
+  });
   test('an option set to false', () => assert.deepEqual(ps('Remove-Item notes.txt -Recurse:$false'), []));
   test('inside an if block it may not have run', () => {
     assert.deepEqual(ps('if (Test-Path a) { Remove-Item a -Recurse }'), ['files/folder-deleted:attempted']);
