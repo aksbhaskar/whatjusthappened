@@ -183,6 +183,8 @@ The code in `src/` must stay free of dependencies and network calls, and must wo
 
 The full tests run on all three systems for each pull request.
 
+To check that every link in the packs and documents still opens, run `node scripts/check-links.js`. This is the only part of the project that uses the network, and it is not part of the plugin.
+
 ## Reporting problems
 
 Use the issue forms for a wrong warning, a missed warning or a new pack. Never paste a real session, password, key or customer detail. For security problems, see [SECURITY.md](SECURITY.md).
