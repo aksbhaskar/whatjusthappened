@@ -1,8 +1,12 @@
 # whatjusthappened
 
+![A yellow delivery slip that reads: a project on GitHub is now public, a new version of your live site was put online, a folder was deleted.](assets/banner.png)
+
 A Claude Code plugin that tells people who do not read code what a finished task means for them: what cannot be undone, what is now public, what could cost money, and what to check by hand.
 
 It speaks up only when something important happened. Most of the time it shows nothing.
+
+This is version 0.1, an early release. It covers five services and will miss things. See [what it cannot do](#what-it-cannot-do).
 
 ## What it looks like
 
@@ -49,13 +53,27 @@ On Claude Code 2.1.275 or newer, one line does both:
 /plugin install whatjusthappened --marketplace aksbhaskar/whatjusthappened
 ```
 
-If the project is private on GitHub, installing works only for people who have been given access to it.
+Then type `/reload-plugins`, or close Claude Code and open it again.
 
 To try it from a downloaded copy without installing:
 
 ```bash
 claude --plugin-dir ./whatjusthappened
 ```
+
+### Update or remove it
+
+In a terminal:
+
+```bash
+claude plugin update whatjusthappened@whatjusthappened
+```
+
+```bash
+claude plugin uninstall whatjusthappened@whatjusthappened
+```
+
+To switch it off for a while, use `disable` in place of `uninstall`, and `enable` to bring it back.
 
 ## Using it
 
@@ -114,6 +132,8 @@ If something seems broken, set `WHATJUSTHAPPENED_DEBUG=1` before starting Claude
 ## Add a service
 
 Each service is one folder in `packs/` with two files: the rules, and examples that test them. No other code needs to change. [CONTRIBUTING.md](CONTRIBUTING.md) walks through a complete pack from start to finish.
+
+New here? The [starter tasks](https://github.com/aksbhaskar/whatjusthappened/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) are a good place to begin. What changed in each version is in the [changelog](CHANGELOG.md).
 
 Did you get a wrong warning, or no warning when there should have been one? Please [open an issue](https://github.com/aksbhaskar/whatjusthappened/issues/new/choose).
 
