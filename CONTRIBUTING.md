@@ -161,8 +161,8 @@ All fields are described in [schema/pack.schema.json](schema/pack.schema.json). 
 | `argsAny`, `argsNone` | Require or refuse other words in the command |
 | `minArgs` | Require a number of words after the subcommand |
 | `pathsAny`, `pathsIgnore` | Look for certain file names, or skip harmless ones |
-| `output` | Describe lines that prove it `happened`, `failed`, or that there was `nothing` to do |
-| `proof` | Require one of the `output.happened` lines before saying it happened |
+| `output` | Describe lines that prove it `happened`, `failed`, or that there was `nothing` to do. Put a line that is printed before the work is done under `started`: it counts only when the command is also known to have worked. |
+| `proof` | Require one of the `output.happened` or `output.started` lines before saying it happened |
 | `replaces` | Hide a less specific rule in the same pack that matches the same command. With `pathsAny`, only the files that matched are hidden. |
 | `show` | Add the names from the command to the note. Never use it where a name could be a password or key. |
 

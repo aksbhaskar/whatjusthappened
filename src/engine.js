@@ -79,10 +79,13 @@ function statusOf(rule, m, hit, outcome, evidence) {
   const output = rule.output || {};
   if (outcome === 'fail') return 'failed';
   if (evidence.usable && saw(output.happened)) return 'happened';
-  if (evidence.usable && saw(output.nothing)) return null;
+  // Printed before the work was done, so it proves nothing without a good exit code.
+  const started = evidence.usable && saw(output.started);
+  if (started && outcome === 'ok' && !hit.unconfirmed) return 'happened';
+  if (evidence.usable && !started && saw(output.nothing)) return null;
   if (outcome === null) {
     if (evidence.usable && saw(output.failed)) return 'failed';
-    return m.proof === 'or-nothing' ? null : 'attempted';
+    return m.proof === 'or-nothing' && !started ? null : 'attempted';
   }
   if (hit.unconfirmed || m.proof === 'required') return 'attempted';
   return m.proof === 'or-nothing' ? null : 'happened';

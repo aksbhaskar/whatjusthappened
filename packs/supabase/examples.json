@@ -76,7 +76,31 @@
     "expect": "happened",
     "why": "Older versions go online without being told",
     "command": "supabase db push",
-    "output": "Connecting to remote database...\nApplying migration 001_orders.sql...",
+    "output": "Connecting to remote database...\nDo you want to push these migrations to the remote database?\n • 001_orders.sql\n\n [Y/n] y\nApplying migration 001_orders.sql...\nFinished supabase db push.",
+    "exitCode": 0
+  },
+  {
+    "rule": "online-database-changed",
+    "expect": "nothing",
+    "why": "An older version found nothing to change",
+    "command": "supabase db push",
+    "output": "Connecting to remote database...\nRemote database is up to date.",
+    "exitCode": 0
+  },
+  {
+    "rule": "online-database-changed",
+    "expect": "nothing",
+    "why": "There was nothing to change",
+    "command": "supabase db push --linked",
+    "output": "Connecting to remote database...\nRemote database is up to date.",
+    "exitCode": 0
+  },
+  {
+    "rule": "online-database-changed",
+    "expect": "attempted",
+    "why": "It was refused, but the end of the line hides that",
+    "command": "supabase db push 2>&1 | tail -20",
+    "output": "Connecting to remote database...\nDo you want to push these migrations to the remote database?\n • 001_orders.sql\n\n [Y/n] y\nApplying migration 001_orders.sql...\nERROR: relation \"orders\" already exists",
     "exitCode": 0
   },
   {

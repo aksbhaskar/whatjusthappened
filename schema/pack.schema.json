@@ -111,6 +111,10 @@
             "happened": {
               "$ref": "#/$defs/strings"
             },
+            "started": {
+              "$ref": "#/$defs/strings",
+              "description": "Lines printed before the work is done, such as where a package is going. They count only when the command is also known to have worked."
+            },
             "failed": {
               "$ref": "#/$defs/strings"
             },
@@ -211,7 +215,7 @@
             },
             "proof": {
               "enum": ["required", "or-nothing"],
-              "description": "Success must be visible in output.happened. Without it the result is unclear (required) or ignored (or-nothing)."
+              "description": "Success must be visible in output.happened or output.started. Without it the result is unclear (required) or ignored (or-nothing)."
             }
           }
         },

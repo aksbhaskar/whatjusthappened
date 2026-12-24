@@ -105,11 +105,8 @@
         }
       ],
       "output": {
-        "happened": [
-          "Connecting to remote database*",
-          "*\"success\":true*",
-          "*\"success\": true*"
-        ],
+        "happened": ["*\"success\":true*", "*\"success\": true*"],
+        "started": ["Do you want to push these migrations to the remote database?*"],
         "nothing": ["Remote database is up to date*"]
       },
       "text": {
