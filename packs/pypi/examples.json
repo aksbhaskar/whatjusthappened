@@ -1,0 +1,170 @@
+[
+  {
+    "command": "twine upload dist/*",
+    "exitCode": 0,
+    "expect": "happened",
+    "output": "Uploading distributions to https://upload.pypi.org/legacy/\nView at:\nhttps://pypi.org/project/tiny-shop/1.0.0/",
+    "rule": "package-published-twine",
+    "why": "Publishing to the public website"
+  },
+  {
+    "command": "python -m twine upload dist/*",
+    "exitCode": 0,
+    "expect": "happened",
+    "output": "View at:\nhttps://pypi.org/project/tiny-shop/1.0.0/",
+    "rule": "package-published-twine",
+    "why": "Publishing started through Python"
+  },
+  {
+    "command": "twine upload -r testpypi dist/*",
+    "exitCode": 0,
+    "expect": "nothing",
+    "output": "View at:\nhttps://test.pypi.org/project/tiny-shop/1.0.0/",
+    "rule": "package-published-twine",
+    "why": "Publishing to the practice website"
+  },
+  {
+    "command": "twine upload --repository-url https://packages.example.org/legacy/ dist/*",
+    "exitCode": 0,
+    "expect": "attempted",
+    "output": "Uploading distributions to https://packages.example.org/legacy/\nUploading tiny_shop-1.0.0.tar.gz",
+    "rule": "package-published-twine",
+    "why": "Publishing to a private address prints no public link"
+  },
+  {
+    "command": "twine check dist/*",
+    "exitCode": 0,
+    "expect": "nothing",
+    "output": "Checking dist/tiny_shop-1.0.0.tar.gz: PASSED",
+    "rule": "package-published-twine",
+    "why": "Only checking the package"
+  },
+  {
+    "command": "python twine upload dist/*",
+    "exitCode": 0,
+    "expect": "nothing",
+    "output": "https://pypi.org/project/tiny-shop/1.0.0/",
+    "rule": "package-published-twine",
+    "why": "Running a file that happens to be called twine"
+  },
+  {
+    "command": "python -m build",
+    "exitCode": 0,
+    "expect": "nothing",
+    "output": "Successfully built tiny_shop-1.0.0.tar.gz",
+    "rule": "package-published-twine",
+    "why": "Running another Python program"
+  },
+  {
+    "command": "twine upload dist/*",
+    "exitCode": 1,
+    "expect": "failed",
+    "output": "HTTPError: 403 Forbidden",
+    "rule": "package-published-twine",
+    "why": "The public website refused the upload"
+  },
+  {
+    "command": "uv publish",
+    "exitCode": 0,
+    "expect": "happened",
+    "output": "Publishing 2 files to https://upload.pypi.org/legacy/\nUploading tiny_shop-1.0.0.tar.gz (4.2KiB)",
+    "rule": "package-published-uv",
+    "why": "Publishing to the public website"
+  },
+  {
+    "command": "uv publish --dry-run",
+    "exitCode": 0,
+    "expect": "nothing",
+    "output": "Checking 2 files against https://upload.pypi.org/legacy/",
+    "rule": "package-published-uv",
+    "why": "A practice run uploads nothing"
+  },
+  {
+    "command": "uv publish --publish-url https://test.pypi.org/legacy/",
+    "exitCode": 0,
+    "expect": "nothing",
+    "output": "Publishing 2 files to https://test.pypi.org/legacy/",
+    "rule": "package-published-uv",
+    "why": "Publishing to the practice website"
+  },
+  {
+    "command": "uv publish --publish-url https://packages.example.org/legacy/",
+    "exitCode": 0,
+    "expect": "nothing",
+    "output": "Publishing 2 files to https://packages.example.org/legacy/",
+    "rule": "package-published-uv",
+    "why": "Publishing to a private address"
+  },
+  {
+    "command": "uv publish",
+    "exitCode": 0,
+    "expect": "attempted",
+    "output": "Uploading tiny_shop-1.0.0.tar.gz (4.2KiB)",
+    "rule": "package-published-uv",
+    "why": "The destination line is missing from the output"
+  },
+  {
+    "command": "uv build",
+    "exitCode": 0,
+    "expect": "nothing",
+    "output": "Successfully built dist/tiny_shop-1.0.0.tar.gz",
+    "rule": "package-published-uv",
+    "why": "Only making local files"
+  },
+  {
+    "command": "uv publish",
+    "exitCode": 1,
+    "expect": "failed",
+    "output": "Publishing 2 files to https://upload.pypi.org/legacy/\nerror: Failed to publish",
+    "rule": "package-published-uv",
+    "why": "The public website refused the upload"
+  },
+  {
+    "command": "poetry publish",
+    "exitCode": 0,
+    "expect": "happened",
+    "output": "Publishing tiny-shop (1.0.0) to PyPI\n - Uploading tiny_shop-1.0.0.tar.gz 100%",
+    "rule": "package-published-poetry",
+    "why": "Publishing to the public website by default"
+  },
+  {
+    "command": "poetry publish --dry-run",
+    "exitCode": 0,
+    "expect": "nothing",
+    "output": "Publishing tiny-shop (1.0.0) to PyPI",
+    "rule": "package-published-poetry",
+    "why": "A practice run uploads nothing"
+  },
+  {
+    "command": "poetry publish --repository testpypi",
+    "exitCode": 0,
+    "expect": "nothing",
+    "output": "Publishing tiny-shop (1.0.0) to testpypi",
+    "rule": "package-published-poetry",
+    "why": "Publishing to a named place instead of the default"
+  },
+  {
+    "command": "poetry publish",
+    "exitCode": 0,
+    "expect": "attempted",
+    "output": " - Uploading tiny_shop-1.0.0.tar.gz 100%",
+    "rule": "package-published-poetry",
+    "why": "The destination line is missing from the output"
+  },
+  {
+    "command": "poetry build",
+    "exitCode": 0,
+    "expect": "nothing",
+    "output": "Building tiny-shop (1.0.0)",
+    "rule": "package-published-poetry",
+    "why": "Only making local files"
+  },
+  {
+    "command": "poetry publish",
+    "exitCode": 1,
+    "expect": "failed",
+    "output": "Publishing tiny-shop (1.0.0) to PyPI\nHTTP Error 403: Forbidden",
+    "rule": "package-published-poetry",
+    "why": "The public website refused the upload"
+  }
+]
