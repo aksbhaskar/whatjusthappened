@@ -3,7 +3,7 @@
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const { person, says, use, bash, save } = require('./helpers');
-const { loadPacks } = require('../src/packs');
+const { loadPacks, problemsIn } = require('../src/packs');
 const { readTurn, toolCalls } = require('../src/transcript');
 const { explain, worthShowing } = require('../src/engine');
 const { note, report } = require('../src/format');
@@ -77,6 +77,27 @@ describe('several commands chained together', () => {
   });
   test('output copied from a file proves nothing', () => {
     assert.deepEqual(one('git push; cat old.log', { output: pushed }), ['git/code-uploaded:attempted']);
+  });
+  test('output printed before the work is done counts only with a good exit code', () => {
+    const words = 'Something was sent out.';
+    const pack = {
+      id: 'shipper', name: 'Shipper', description: 'Sending things', programs: { ship: { names: ['ship'] } },
+      rules: [{
+        id: 'sent', severity: 'high', category: 'live', docs: 'https://example.com',
+        text: { happened: words, attempted: words, why: words, check: words },
+        match: [{ type: 'command', program: 'ship', proof: 'required' }],
+        output: { started: ['Sending to public*'], nothing: ['Sending to *'], failed: ['error: *'] },
+      }],
+    };
+    const ship = (command, output, options) =>
+      explain(toolCalls(readTurn(save([person('Go'), bash(command, { output, ...options }), says('All done.')]))), [pack]).map((i) => i.status);
+    assert.deepEqual(problemsIn(pack, 'shipper'), []);
+    assert.deepEqual(ship('ship', 'Sending to public'), ['happened']);
+    assert.deepEqual(ship('ship | tail', 'Sending to public'), ['attempted']);
+    assert.deepEqual(ship('ship || true', 'Sending to public\nerror: refused'), ['failed']);
+    assert.deepEqual(ship('ship', 'Sending to public', { exitCode: 1 }), ['failed']);
+    assert.deepEqual(ship('ship', 'Sending to private'), []);
+    assert.deepEqual(ship('ship', ''), ['attempted']);
   });
   test('different services in one line are all reported, most serious first', () => {
     const items = one('git push && npm publish && vercel --prod', { output: `${pushed}\n+ shop@1.0.0` });

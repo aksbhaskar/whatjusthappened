@@ -19,7 +19,9 @@ function problemsIn(pack, folder) {
     for (const other of rule.replaces || []) if (!ids.includes(other)) problems.push(`${rule.id} replaces unknown rule "${other}"`);
     for (const m of rule.match) {
       if (m.program && !Object.hasOwn(pack.programs || {}, m.program)) problems.push(`${rule.id} uses "${m.program}", which is not listed in programs`);
-      if (m.proof && !(rule.output && rule.output.happened)) problems.push(`${rule.id} asks for proof but has no output.happened`);
+      if (m.proof && !(rule.output && (rule.output.happened || rule.output.started))) {
+        problems.push(`${rule.id} asks for proof but has no output.happened or output.started`);
+      }
     }
   }
   return problems;
