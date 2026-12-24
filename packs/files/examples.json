@@ -41,6 +41,90 @@
     "exitCode": 1
   },
   {
+    "rule": "saved-history-deleted",
+    "expect": "happened",
+    "why": "Deleting the saved history",
+    "command": "rm -rf .git",
+    "output": "",
+    "exitCode": 0
+  },
+  {
+    "rule": "saved-history-deleted",
+    "expect": "happened",
+    "why": "Starting again from a downloaded copy",
+    "command": "rm -rf my-shop/.git && git init my-shop",
+    "output": "Initialized empty Git repository in /home/sam/my-shop/.git/",
+    "exitCode": 0
+  },
+  {
+    "rule": "saved-history-deleted",
+    "expect": "happened",
+    "why": "The same on Windows, with spaces in the path",
+    "tool": "PowerShell",
+    "command": "Remove-Item -Recurse -Force \"C:\\Users\\Sam Lee\\My Shop\\.git\"",
+    "output": "",
+    "exitCode": 0
+  },
+  {
+    "rule": "saved-history-deleted",
+    "expect": "nothing",
+    "why": "A folder and a file with similar names",
+    "command": "rm -rf .github .gitignore",
+    "output": "",
+    "exitCode": 0
+  },
+  {
+    "rule": "saved-history-deleted",
+    "expect": "nothing",
+    "why": "Only a leftover part inside it",
+    "command": "rm -rf .git/rebase-merge",
+    "output": "",
+    "exitCode": 0
+  },
+  {
+    "rule": "saved-history-deleted",
+    "expect": "nothing",
+    "why": "A folder with a similar name on Windows",
+    "tool": "PowerShell",
+    "command": "Remove-Item -Recurse -Force .github",
+    "output": "",
+    "exitCode": 0
+  },
+  {
+    "rule": "saved-history-deleted",
+    "expect": "nothing",
+    "why": "A practice run",
+    "tool": "PowerShell",
+    "command": "Remove-Item -Recurse .git -WhatIf",
+    "output": "What if: Performing the operation \"Remove Directory\"",
+    "exitCode": 0
+  },
+  {
+    "rule": "saved-history-deleted",
+    "expect": "attempted",
+    "why": "A later command hides the result",
+    "command": "rm -rf .git; ls",
+    "output": "index.html",
+    "exitCode": 0
+  },
+  {
+    "rule": "saved-history-deleted",
+    "expect": "failed",
+    "why": "Not allowed",
+    "command": "rm -rf .git",
+    "output": "rm: cannot remove '.git': Permission denied",
+    "exitCode": 1
+  },
+  {
+    "rule": "saved-history-deleted",
+    "expect": "failed",
+    "why": "Not allowed on Windows",
+    "tool": "PowerShell",
+    "command": "Remove-Item -Recurse .git",
+    "output": "Remove-Item : Access to the path is denied.",
+    "exitCode": 1
+  },
+  {
     "rule": "folder-deleted",
     "expect": "happened",
     "why": "Deleting a folder",

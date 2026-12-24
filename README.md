@@ -25,8 +25,8 @@ What just happened: 3 things to know
    What to do: Open your real web address in a private browser window. Try the main things a visitor does, such as signing in or paying. If something is wrong, ask Claude to go back to the previous version.
 
 3. CANNOT BE UNDONE: A folder and everything in it was deleted, if it existed. (old photos)
-   Why it matters: It does not go to the trash, so there is no simple undo. It can only come back from a backup or from a copy saved in git.
-   What to do: Check that the name shown is something you no longer need. If it is not, ask Claude to restore it from git, or use your own backup.
+   Why it matters: It does not go to the trash, so there is no simple undo. It can only come back from a backup, or from git if a copy was saved there.
+   What to do: Check that the name shown is something you no longer need. If you do need it, ask Claude whether git still has a copy, or use your own backup.
 ```
 <!-- example:end -->
 
@@ -94,7 +94,7 @@ Add `--help` to see the other options.
 | Area | Examples |
 | --- | --- |
 | Git and GitHub | A project made public or deleted, online history overwritten, unsaved edits thrown away, new files deleted, code uploaded |
-| Files | A folder, database or backup deleted, files opened to every user, a passwords file changed |
+| Files | A folder, database, backup or project history deleted, files opened to every user, a passwords file changed |
 | npm | A package published, taken down or made public, a new owner, a new access key, a changed default version |
 | Vercel | The live site updated or switched, a project deleted, something bought, private settings changed, a test copy put online |
 | Supabase | A project deleted, an online database erased or changed, a function open to anyone, stored keys changed, a function put online |

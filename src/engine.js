@@ -43,7 +43,7 @@ function matchCommand(m, pack, cmd) {
     rest = rest.filter((a) => !pathMatch(m.pathsIgnore, a));
     if (!rest.length) return null;
   }
-  return { names: rest, unconfirmed: (m.unconfirmedFlags || []).some((f) => hasFlag(parsed, f)) };
+  return { names: rest, byPath: Boolean(m.pathsAny), unconfirmed: (m.unconfirmedFlags || []).some((f) => hasFlag(parsed, f)) };
 }
 
 function matchWrites(m, paths) {
@@ -115,6 +115,21 @@ function actionsIn(call) {
   return [{ call, writes: typeof target === 'string' ? [target] : [], outcome: call.outcome, evidence }];
 }
 
+/**
+ * A specific rule hides a general one. When it was about certain files, it hides
+ * only those, so that other things deleted by the same command are still reported.
+ */
+function withoutReplaced(results) {
+  const kept = [];
+  for (const general of results) {
+    const specific = results.filter((r) => r.pack.id === general.pack.id && (r.rule.replaces || []).includes(general.rule.id));
+    const names = general.names.filter((n) => !specific.some((r) => r.names.includes(n)));
+    if (!specific.length) kept.push(general);
+    else if (specific.every((r) => r.byPath) && names.length) kept.push({ ...general, names });
+  }
+  return kept;
+}
+
 function resultsFor(action, packs) {
   const results = [];
   for (const pack of packs) {
@@ -126,13 +141,12 @@ function resultsFor(action, packs) {
         else if (m.type === 'tool' && action.call) hit = matchTool(m, action.call);
         if (!hit) continue;
         const status = statusOf(rule, m, hit, action.outcome, action.evidence);
-        if (status) results.push({ rule, pack, status, names: rule.show ? hit.names : [] });
+        if (status) results.push({ rule, pack, status, names: hit.names, byPath: hit.byPath });
         break;
       }
     }
   }
-  const replaced = new Set(results.flatMap((r) => (r.rule.replaces || []).map((id) => `${r.pack.id}/${id}`)));
-  return results.filter((r) => !replaced.has(`${r.pack.id}/${r.rule.id}`));
+  return withoutReplaced(results).map((r) => ({ ...r, names: r.rule.show ? r.names : [] }));
 }
 
 /**

@@ -38,4 +38,4 @@ body:
     id: versions
     attributes:
       label: Versions
-      placeholder: Plugin 0.1.0, Claude Code version, Node.js version, Windows, macOS or Linux
+      placeholder: Plugin version, Claude Code version, Node.js version, Windows, macOS or Linux

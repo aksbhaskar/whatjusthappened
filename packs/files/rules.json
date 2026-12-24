@@ -2,7 +2,7 @@
   "$schema": "../../schema/pack.schema.json",
   "id": "files",
   "name": "Files on this computer",
-  "description": "Deleting folders and data files, files that hold passwords, and files open to everyone",
+  "description": "Deleting folders, data files and saved history, files that hold passwords, and files open to everyone",
   "programs": {
     "rm": {
       "names": ["rm"],
@@ -46,6 +46,35 @@
         "check": "Open your app and check that your information is still there. If it is missing, restore the file from a backup before doing anything else."
       },
       "docs": "https://www.gnu.org/software/coreutils/manual/html_node/rm-invocation.html"
+    },
+    {
+      "id": "saved-history-deleted",
+      "severity": "high",
+      "category": "irreversible",
+      "match": [
+        {
+          "type": "command",
+          "program": "rm",
+          "flagsAny": ["-r", "-R", "--recursive"],
+          "pathsAny": [".git"]
+        },
+        {
+          "type": "command",
+          "program": "remove-item",
+          "flagsAny": ["-Recurse"],
+          "flagsNone": ["-WhatIf", "-wi"],
+          "pathsAny": [".git"]
+        }
+      ],
+      "show": true,
+      "replaces": ["folder-deleted"],
+      "text": {
+        "happened": "The saved history of a project was deleted from this computer, if there was one.",
+        "attempted": "Claude tried to delete the saved history of a project from this computer.",
+        "why": "This does not delete your current files, but the earlier versions saved on this computer are gone. Git cannot bring them back, because this is where it kept them.",
+        "check": "If the project is also online, such as on GitHub, open it there and check that your latest work is listed. If not, and you still need the history, look for a backup. If this was only a fresh start for a new project, there is nothing to do."
+      },
+      "docs": "https://git-scm.com/docs/gitrepository-layout"
     },
     {
       "id": "folder-deleted",
@@ -130,8 +159,8 @@
       "text": {
         "happened": "A folder and everything in it was deleted, if it existed.",
         "attempted": "Claude tried to delete a folder and everything in it.",
-        "why": "It does not go to the trash, so there is no simple undo. It can only come back from a backup or from a copy saved in git.",
-        "check": "Check that the name shown is something you no longer need. If it is not, ask Claude to restore it from git, or use your own backup."
+        "why": "It does not go to the trash, so there is no simple undo. It can only come back from a backup, or from git if a copy was saved there.",
+        "check": "Check that the name shown is something you no longer need. If you do need it, ask Claude whether git still has a copy, or use your own backup."
       },
       "docs": "https://www.gnu.org/software/coreutils/manual/html_node/rm-invocation.html"
     },

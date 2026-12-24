@@ -163,7 +163,7 @@ All fields are described in [schema/pack.schema.json](schema/pack.schema.json). 
 | `pathsAny`, `pathsIgnore` | Look for certain file names, or skip harmless ones |
 | `output` | Describe lines that prove it `happened`, `failed`, or that there was `nothing` to do |
 | `proof` | Require one of the `output.happened` lines before saying it happened |
-| `replaces` | Hide a less specific rule in the same pack that matches the same command |
+| `replaces` | Hide a less specific rule in the same pack that matches the same command. With `pathsAny`, only the files that matched are hidden. |
 | `show` | Add the names from the command to the note. Never use it where a name could be a password or key. |
 
 Two other kinds of match exist: `write`, for files that Claude writes, and `tool`, for actions of connected tools. See `packs/files` and `packs/supabase`.

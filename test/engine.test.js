@@ -181,6 +181,18 @@ describe('results', () => {
     const items = run(bash('vercel project delete old-shop'), bash('supabase projects delete abcdefghijklmnopqrst'));
     assert.deepEqual(statuses(items).sort(), ['supabase/project-deleted:happened', 'vercel/project-deleted:happened']);
   });
+  test('two different things deleted by one command are both reported', () => {
+    const seen = (command, tool = 'Bash') => run(use(tool, { command })).map((i) => `${i.id} ${i.names.join(',')}`).sort();
+    assert.deepEqual(seen('rm -rf .git uploads'), ['files/folder-deleted uploads', 'files/saved-history-deleted .git']);
+    assert.deepEqual(seen('rm -rf shop.db uploads'), ['files/data-file-deleted shop.db', 'files/folder-deleted uploads']);
+    assert.deepEqual(seen('Remove-Item -Recurse .git, uploads', 'PowerShell'), ['files/folder-deleted uploads', 'files/saved-history-deleted .git']);
+    assert.deepEqual(seen('rm -rf .git node_modules'), ['files/saved-history-deleted .git']);
+  });
+  test('deleting the saved history never suggests restoring it from git', () => {
+    const text = note(worthShowing(run(bash('rm -rf .git'))));
+    assert.match(text, /saved history/);
+    assert.doesNotMatch(text, /from git|saved in git/);
+  });
   test('an ordinary task shows nothing', () => {
     const items = run(bash('npm test', { output: 'ok' }), bash('ls -la'), use('Edit', { file_path: 'src/a.js', old_string: 'a', new_string: 'b' }), bash('rm -rf node_modules dist && npm install'));
     assert.deepEqual(items, []);

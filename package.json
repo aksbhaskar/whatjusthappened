@@ -1,6 +1,6 @@
 {
   "name": "whatjusthappened",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Plain-English notes about what a finished Claude Code task means for you",
   "license": "MIT",

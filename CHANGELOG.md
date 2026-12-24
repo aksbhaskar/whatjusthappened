@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- Deleting a project's saved history (its `.git` folder) now has its own note. The old one wrongly suggested restoring it from Git.
+- When one command deletes a database or backup and also a folder, the folder is no longer left out.
+
 ## 0.1.0
 
 The first version.

@@ -156,7 +156,7 @@
           "items": {
             "type": "string"
           },
-          "description": "Less specific rules in this pack to hide when this one matches the same command"
+          "description": "Less specific rules in this pack to hide when this one matches the same command. A rule that uses pathsAny hides only the files it matched."
         },
         "docs": {
           "type": "string",
