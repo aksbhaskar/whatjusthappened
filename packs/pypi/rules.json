@@ -1,0 +1,203 @@
+{
+  "$schema": "../../schema/pack.schema.json",
+  "id": "pypi",
+  "name": "PyPI",
+  "description": "Publishing Python packages for other people to install",
+  "programs": {
+    "twine": {
+      "names": [
+        "twine"
+      ],
+      "valueFlags": [
+        "-r",
+        "--repository",
+        "--repository-url",
+        "--sign-with",
+        "-i",
+        "--identity",
+        "-u",
+        "--username",
+        "-p",
+        "--password",
+        "-c",
+        "--comment",
+        "--config-file",
+        "--cert",
+        "--client-cert"
+      ]
+    },
+    "python": {
+      "names": [
+        "python",
+        "python3",
+        "py"
+      ],
+      "valueFlags": [
+        "-m",
+        "-r",
+        "--repository",
+        "--repository-url",
+        "--sign-with",
+        "--identity",
+        "--username",
+        "--password",
+        "--comment",
+        "--config-file",
+        "--cert",
+        "--client-cert"
+      ]
+    },
+    "uv": {
+      "names": [
+        "uv"
+      ],
+      "valueFlags": [
+        "--publish-url",
+        "--index",
+        "--check-url",
+        "--token",
+        "-t",
+        "--username",
+        "-u",
+        "--password",
+        "-p",
+        "--trusted-publishing",
+        "--keyring-provider",
+        "--allow-insecure-host",
+        "--trusted-host",
+        "--cache-dir",
+        "--color",
+        "--config-file",
+        "--directory",
+        "--project",
+        "--tls-ca-store"
+      ]
+    },
+    "poetry": {
+      "names": [
+        "poetry"
+      ],
+      "valueFlags": [
+        "-r",
+        "--repository",
+        "-u",
+        "--username",
+        "-p",
+        "--password",
+        "--cert",
+        "--client-cert",
+        "--dist-dir",
+        "--directory",
+        "-C",
+        "--project",
+        "-P"
+      ]
+    }
+  },
+  "rules": [
+    {
+      "id": "package-published-twine",
+      "severity": "critical",
+      "category": "live",
+      "match": [
+        {
+          "type": "command",
+          "program": "twine",
+          "subcommand": [
+            "upload"
+          ],
+          "proof": "required"
+        },
+        {
+          "type": "command",
+          "program": "python",
+          "subcommand": [
+            "upload"
+          ],
+          "flagsAny": [
+            "-m=twine"
+          ],
+          "proof": "required"
+        }
+      ],
+      "output": {
+        "happened": [
+          "https://pypi.org/project/*"
+        ],
+        "nothing": [
+          "https://test.pypi.org/project/*"
+        ]
+      },
+      "text": {
+        "happened": "A Python package was published on the public PyPI website.",
+        "attempted": "Claude tried to publish a Python package, and where it went is not confirmed.",
+        "why": "Anyone can download packages from PyPI and look inside them. PyPI does not let the same file name be used again, even after a release is deleted, so a fix needs a new version number.",
+        "check": "Open the package page on pypi.org and check that nothing private is inside. If a password or key is there, change it straight away."
+      },
+      "docs": "https://twine.readthedocs.io/en/stable/"
+    },
+    {
+      "id": "package-published-uv",
+      "severity": "critical",
+      "category": "live",
+      "match": [
+        {
+          "type": "command",
+          "program": "uv",
+          "subcommand": [
+            "publish"
+          ],
+          "flagsNone": [
+            "--dry-run"
+          ],
+          "proof": "required"
+        }
+      ],
+      "output": {
+        "started": [
+          "Publishing * to https://upload.pypi.org/legacy/*"
+        ],
+        "nothing": [
+          "Publishing * to https://*",
+          "Publishing * to http://*"
+        ]
+      },
+      "text": {
+        "happened": "A Python package was published on the public PyPI website.",
+        "attempted": "Claude tried to publish a Python package, and where it went is not confirmed.",
+        "why": "Anyone can now download it and look inside. PyPI does not let the same file name be used again, even after a release is deleted, so a fix needs a new version number.",
+        "check": "Open the package page on pypi.org and check that nothing private is inside. If a password or key is there, change it straight away."
+      },
+      "docs": "https://docs.astral.sh/uv/guides/package/"
+    },
+    {
+      "id": "package-published-poetry",
+      "severity": "critical",
+      "category": "live",
+      "match": [
+        {
+          "type": "command",
+          "program": "poetry",
+          "subcommand": [
+            "publish"
+          ],
+          "flagsNone": [
+            "--dry-run",
+            "--repository",
+            "-r"
+          ],
+          "unconfirmedFlags": [
+            "--skip-existing"
+          ]
+        }
+      ],
+      "text": {
+        "happened": "A Python package was published on the public PyPI website.",
+        "attempted": "Claude tried to publish a Python package, and where it went is not confirmed.",
+        "why": "Anyone can now download it and look inside. PyPI does not let the same file name be used again, even after a release is deleted, so a fix needs a new version number.",
+        "check": "Open the package page on pypi.org and check that nothing private is inside. If a password or key is there, change it straight away."
+      },
+      "docs": "https://python-poetry.org/docs/cli/#publish"
+    }
+  ]
+}
