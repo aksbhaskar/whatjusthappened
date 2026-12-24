@@ -385,33 +385,23 @@ const UV_VALUE_FLAGS = [
   '-C', '--config-setting', '--config-settings-package', '--no-build-isolation-package',
   '--no-build-package', '--no-binary-package', '--cache-dir', '--refresh-package', '-p', '--python',
   '--color', '--allow-insecure-host', '--trusted-host', '--directory', '--project', '--config-file',
-  '--tls-ca-store',
-];
-const UV_SWITCHES = [
-  '--no-env-file', '--isolated', '--no-index', '-U', '--upgrade', '--no-sources', '--reinstall',
-  '--compile-bytecode', '--no-build-isolation', '--no-build', '--no-binary', '--require-build-hashes',
-  '--no-require-build-hashes', '-n', '--no-cache', '--refresh', '--managed-python',
-  '--no-managed-python', '--no-python-downloads', '-q', '--quiet', '-v', '--verbose',
-  '--system-certs', '--offline', '--no-progress', '--no-config',
+  '--tls-ca-store', '--python-preference', '--preview-features',
 ];
 const UV_RUN_FLAGS = [...UV_VALUE_FLAGS, '--extra', '--no-extra', '--group', '--no-group',
   '--only-group', '--no-editable-package', '--package'];
-const UVX_FLAGS = [...UV_VALUE_FLAGS, '--from', '-c', '--constraints', '-b', '--build-constraints',
-  '--build-constraint', '--overrides', '--torch-backend'];
+const UVX_FLAGS = [...UV_VALUE_FLAGS, '--from', '-c', '--constraints', '--constraint', '-b', '--build-constraints',
+  '--build-constraint', '--overrides', '--override', '--torch-backend'];
 // https://pipx.pypa.io/stable/reference/cli.html#pipx-run
 const PIPX_RUN_FLAGS = [
   '--with', '--spec', '--python', '--fetch-python',
   '--index-url', '-i', '--pip-args', '--cooldown', '--backend',
 ];
-const PYTHON_RUNNER_SWITCHES = {
-  uv: [...UV_SWITCHES, '--all-extras', '--no-dev', '--only-dev', '--no-default-groups',
-    '--all-groups', '--no-editable', '--exact', '--active', '--no-sync',
-    '--locked', '--frozen', '--all-packages', '--no-project'],
-  uvx: [...UV_SWITCHES, '--lfs'],
-  pipx: ['-q', '--quiet', '-v', '--verbose', '--skip-maintenance', '--global', '--no-cache',
-    '--refresh', '--no-path-check', '--pypackages', '--fetch-missing-python',
-    '--system-site-packages', '--editable', '-e'],
+const RUNNER_STOP_FLAGS = {
+  uv: ['-m', '--module', '-s', '--script', '--gui-script'],
+  uvx: [],
+  pipx: ['--path', '--python-args'],
 };
+const RUNNER_HELP_FLAGS = ['-h', '--help', '-V', '--version'];
 const RUNNER_VALUE_FLAGS = { uv: UV_RUN_FLAGS, pipx: PIPX_RUN_FLAGS };
 
 const WRAPPERS = {
@@ -446,10 +436,14 @@ function unwrap(words) {
   for (let guard = 0; guard < 10; guard++) {
     while (rest.length && /^[A-Za-z_][A-Za-z0-9_]*\+?=/.test(rest[0].v)) rest = rest.slice(1);
     if (!rest.length) return null;
-    const name = programName(rest[0].v);
+    let name = programName(rest[0].v);
     let valued;
     let from = 1;
-    if (Object.prototype.hasOwnProperty.call(WRAPPERS, name)) valued = WRAPPERS[name];
+    if (name === 'uv' && rest[1]?.v === 'tool' && rest[2]?.v === 'run') {
+      name = 'uvx';
+      valued = UVX_FLAGS;
+      from = 3;
+    } else if (Object.prototype.hasOwnProperty.call(WRAPPERS, name)) valued = WRAPPERS[name];
     else if (Object.prototype.hasOwnProperty.call(RUNNERS, name) && rest[1] && RUNNERS[name].includes(rest[1].v)) {
       valued = RUNNER_VALUE_FLAGS[name] || WRAPPERS.npx;
       from = 2;
@@ -461,19 +455,15 @@ function unwrap(words) {
         i++;
         break;
       }
-      if (Object.prototype.hasOwnProperty.call(PYTHON_RUNNER_SWITCHES, name)) {
+      if (Object.prototype.hasOwnProperty.call(RUNNER_STOP_FLAGS, name)) {
         const option = rest[i].v;
         const equal = option.indexOf('=');
         const flag = equal === -1 ? option : option.slice(0, equal);
-        if (valued.includes(flag)) {
-          i += equal === -1 ? 2 : 1;
-        } else if (PYTHON_RUNNER_SWITCHES[name].includes(option) || /^-(q+|v+)$/.test(option)) {
-          i++;
-        } else {
-          // Help, version, explicit script/module/path or interpreter modes and unfamiliar
-          // options do not prove that the next word is an executable.
+        if (RUNNER_HELP_FLAGS.includes(flag) || RUNNER_STOP_FLAGS[name].includes(flag)) {
+          // These modes do not establish that the next word is an executable.
           return { name, args: rest.slice(1) };
         }
+        i += valued.includes(flag) && equal === -1 ? 2 : 1;
       } else {
         i += valued.includes(rest[i].v) ? 2 : 1;
       }
@@ -481,6 +471,12 @@ function unwrap(words) {
     if (name === 'timeout') i++;
     if (i >= rest.length) return null;
     rest = rest.slice(i);
+    if (name === 'pipx' && from === 2) {
+      // pipx accepts a requirement in place of a plain app name. Strip its
+      // version/extras before the next iteration can mistake it for NAME=value.
+      const requirement = /^([a-zA-Z0-9][a-zA-Z0-9_.-]*)(?:\[[a-zA-Z0-9_,. -]+\])?(?:(?:===|==|~=|!=|<=|>=|<|>).+)?$/.exec(rest[0].v);
+      if (requirement) rest[0] = { ...rest[0], v: requirement[1] };
+    }
   }
   return null;
 }

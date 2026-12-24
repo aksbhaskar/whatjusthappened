@@ -56,6 +56,15 @@ describe('what counts as running a command', () => {
 describe('Python program runners', () => {
   const wrapped = [
     'uvx vercel --prod',
+    'uv tool run vercel --prod',
+    'uv tool run --from=vercel vercel --prod',
+    'uv run --dev vercel --prod',
+    'uv run --native-tls vercel --prod',
+    'uvx --constraint file.txt --override file.txt vercel --prod',
+    'uv run --python-preference managed --preview-features python-install-default vercel --prod',
+    'pipx run vercel==6.1.0 --prod',
+    "pipx run 'vercel>=6' --prod",
+    "pipx run 'vercel[extra]==6.1.0' --prod",
     'uvx --from vercel vercel --prod',
     'uvx vercel@6.1.0 --prod',
     'uvx --from=vercel --with helper vercel --prod',
@@ -79,7 +88,7 @@ describe('Python program runners', () => {
     assert.equal(readCommands('uvx --from twine twine upload dist/*', 'ok')[0].name, 'twine');
   });
   test('other uv and pipx subcommands remain outer commands', () => {
-    for (const command of ['uv publish dist/*', 'uv sync', 'pipx install vercel', 'npm exec --package vercel vercel --prod']) {
+    for (const command of ['uv publish dist/*', 'uv sync', 'uv tool install vercel', 'pipx install vercel', 'npm exec --package vercel vercel --prod']) {
       assert.equal(readCommands(command, 'ok')[0].name, command.startsWith('npm') ? 'vercel' : command.split(' ')[0]);
     }
   });
@@ -91,7 +100,13 @@ describe('Python program runners', () => {
       'uv run --script vercel --prod', 'uv run --module vercel --prod', 'pipx run --path vercel --prod',
       'pipx run --python-args "-c pass" vercel --prod',
       'uvx vercel --prod --help', 'uv run pytest', 'uvx ruff check',
-      'echo "uvx vercel --prod"', 'uvx --not-a-real-option vercel --prod',
+      'echo "uvx vercel --prod"',
+      'uv tool run --help vercel --prod',
+      'pipx run pytest==8.3.0 vercel --prod',
+      "pipx run 'pytest>=8' vercel --prod",
+      "pipx run 'pytest[extra]==8.3.0' vercel --prod",
+      'uv run -m vercel --prod', 'uv run -s vercel --prod',
+      'uv run --gui-script vercel --prod', 'uvx --version vercel --prod',
     ]) assert.deepEqual(one(command), [], command);
   });
   test('wrapper recognition does not infer success from a failed or unproved invocation', () => {
