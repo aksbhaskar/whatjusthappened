@@ -374,6 +374,46 @@ function parse(src, shell, depth = 0) {
 /* ---------- working out what the exit code proves ---------- */
 
 // Programs that start another program. The list holds options that take a value.
+// https://docs.astral.sh/uv/reference/cli/#uv-run
+// https://docs.astral.sh/uv/reference/cli/#uv-tool-run
+const UV_VALUE_FLAGS = [
+  '-w', '--with', '--with-editable', '--with-requirements', '--env-file', '--python-platform',
+  '--index', '--default-index', '-i', '--index-url', '--extra-index-url', '-f', '--find-links',
+  '--index-strategy', '--keyring-provider', '-P', '--upgrade-package', '--upgrade-group',
+  '--resolution', '--prerelease', '--prerelease-package', '--fork-strategy', '--exclude-newer',
+  '--exclude-newer-package', '--no-sources-package', '--reinstall-package', '--link-mode',
+  '-C', '--config-setting', '--config-settings-package', '--no-build-isolation-package',
+  '--no-build-package', '--no-binary-package', '--cache-dir', '--refresh-package', '-p', '--python',
+  '--color', '--allow-insecure-host', '--trusted-host', '--directory', '--project', '--config-file',
+  '--tls-ca-store',
+];
+const UV_SWITCHES = [
+  '--no-env-file', '--isolated', '--no-index', '-U', '--upgrade', '--no-sources', '--reinstall',
+  '--compile-bytecode', '--no-build-isolation', '--no-build', '--no-binary', '--require-build-hashes',
+  '--no-require-build-hashes', '-n', '--no-cache', '--refresh', '--managed-python',
+  '--no-managed-python', '--no-python-downloads', '-q', '--quiet', '-v', '--verbose',
+  '--system-certs', '--offline', '--no-progress', '--no-config',
+];
+const UV_RUN_FLAGS = [...UV_VALUE_FLAGS, '--extra', '--no-extra', '--group', '--no-group',
+  '--only-group', '--no-editable-package', '--package'];
+const UVX_FLAGS = [...UV_VALUE_FLAGS, '--from', '-c', '--constraints', '-b', '--build-constraints',
+  '--build-constraint', '--overrides', '--torch-backend'];
+// https://pipx.pypa.io/stable/reference/cli.html#pipx-run
+const PIPX_RUN_FLAGS = [
+  '--with', '--spec', '--python', '--fetch-python',
+  '--index-url', '-i', '--pip-args', '--cooldown', '--backend',
+];
+const PYTHON_RUNNER_SWITCHES = {
+  uv: [...UV_SWITCHES, '--all-extras', '--no-dev', '--only-dev', '--no-default-groups',
+    '--all-groups', '--no-editable', '--exact', '--active', '--no-sync',
+    '--locked', '--frozen', '--all-packages', '--no-project'],
+  uvx: [...UV_SWITCHES, '--lfs'],
+  pipx: ['-q', '--quiet', '-v', '--verbose', '--skip-maintenance', '--global', '--no-cache',
+    '--refresh', '--no-path-check', '--pypackages', '--fetch-missing-python',
+    '--system-site-packages', '--editable', '-e'],
+};
+const RUNNER_VALUE_FLAGS = { uv: UV_RUN_FLAGS, pipx: PIPX_RUN_FLAGS };
+
 const WRAPPERS = {
   sudo: ['-u', '-g', '-h', '-p', '-C', '-T', '-U', '-D', '-R', '--user', '--group'],
   env: ['-u', '--unset', '-C', '--chdir'],
@@ -387,8 +427,9 @@ const WRAPPERS = {
   npx: ['-p', '--package', '-w', '--workspace'],
   pnpx: ['--package'],
   bunx: [],
+  uvx: UVX_FLAGS,
 };
-const RUNNERS = { npm: ['exec', 'x'], pnpm: ['dlx', 'exec'], yarn: ['dlx', 'exec'], bun: ['x'] };
+const RUNNERS = { npm: ['exec', 'x'], pnpm: ['dlx', 'exec'], yarn: ['dlx', 'exec'], bun: ['x'], uv: ['run'], pipx: ['run'] };
 const SHELLS = new Set(['bash', 'sh', 'zsh', 'dash', 'ksh']);
 const POWERSHELLS = new Set(['powershell', 'pwsh']);
 
@@ -410,7 +451,7 @@ function unwrap(words) {
     let from = 1;
     if (Object.prototype.hasOwnProperty.call(WRAPPERS, name)) valued = WRAPPERS[name];
     else if (Object.prototype.hasOwnProperty.call(RUNNERS, name) && rest[1] && RUNNERS[name].includes(rest[1].v)) {
-      valued = WRAPPERS.npx;
+      valued = RUNNER_VALUE_FLAGS[name] || WRAPPERS.npx;
       from = 2;
     } else return { name, args: rest.slice(1) };
 
@@ -420,7 +461,22 @@ function unwrap(words) {
         i++;
         break;
       }
-      i += valued.includes(rest[i].v) ? 2 : 1;
+      if (Object.prototype.hasOwnProperty.call(PYTHON_RUNNER_SWITCHES, name)) {
+        const option = rest[i].v;
+        const equal = option.indexOf('=');
+        const flag = equal === -1 ? option : option.slice(0, equal);
+        if (valued.includes(flag)) {
+          i += equal === -1 ? 2 : 1;
+        } else if (PYTHON_RUNNER_SWITCHES[name].includes(option) || /^-(q+|v+)$/.test(option)) {
+          i++;
+        } else {
+          // Help, version, explicit script/module/path or interpreter modes and unfamiliar
+          // options do not prove that the next word is an executable.
+          return { name, args: rest.slice(1) };
+        }
+      } else {
+        i += valued.includes(rest[i].v) ? 2 : 1;
+      }
     }
     if (name === 'timeout') i++;
     if (i >= rest.length) return null;
