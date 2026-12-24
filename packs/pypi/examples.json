@@ -16,6 +16,14 @@
     "why": "Publishing started through Python"
   },
   {
+    "command": "py -m twine upload dist/*",
+    "exitCode": 0,
+    "expect": "happened",
+    "output": "View at:\nhttps://pypi.org/project/tiny-shop/1.0.0/",
+    "rule": "package-published-twine",
+    "why": "Publishing started through the Windows Python launcher"
+  },
+  {
     "command": "twine upload -r testpypi dist/*",
     "exitCode": 0,
     "expect": "nothing",
@@ -30,6 +38,14 @@
     "output": "Uploading distributions to https://packages.example.org/legacy/\nUploading tiny_shop-1.0.0.tar.gz",
     "rule": "package-published-twine",
     "why": "Publishing to a private address prints no public link"
+  },
+  {
+    "command": "twine upload --repository-url https://packages.example.org/legacy/ dist/*",
+    "exitCode": 0,
+    "expect": "attempted",
+    "output": "Uploading distributions to https://packages.example.org/legacy/\nWARNING see https://pypi.org/project/twine/ for the newest version",
+    "rule": "package-published-twine",
+    "why": "A line that only mentions a PyPI page is not proof of a public upload"
   },
   {
     "command": "twine check dist/*",
@@ -120,6 +136,14 @@
     "why": "The public website refused the upload"
   },
   {
+    "command": "uv publish 2>&1 | tail -5",
+    "exitCode": 0,
+    "expect": "attempted",
+    "output": "Publishing 2 files to https://upload.pypi.org/legacy/\nerror: Failed to publish",
+    "rule": "package-published-uv",
+    "why": "It was refused, but the end of the line hides that"
+  },
+  {
     "command": "poetry publish",
     "exitCode": 0,
     "expect": "happened",
@@ -144,12 +168,20 @@
     "why": "Publishing to a named place instead of the default"
   },
   {
-    "command": "poetry publish",
+    "command": "poetry publish 2>&1 | tail -20",
     "exitCode": 0,
     "expect": "attempted",
-    "output": " - Uploading tiny_shop-1.0.0.tar.gz 100%",
+    "output": "Publishing tiny-shop (1.0.0) to PyPI\nHTTP Error 403: Forbidden",
     "rule": "package-published-poetry",
-    "why": "The destination line is missing from the output"
+    "why": "It was refused, but the end of the line hides that"
+  },
+  {
+    "command": "poetry publish --skip-existing",
+    "exitCode": 0,
+    "expect": "attempted",
+    "output": "Publishing tiny-shop (1.0.0) to PyPI",
+    "rule": "package-published-poetry",
+    "why": "It can finish without uploading anything"
   },
   {
     "command": "poetry build",

@@ -29,7 +29,8 @@
     "python": {
       "names": [
         "python",
-        "python3"
+        "python3",
+        "py"
       ],
       "valueFlags": [
         "-m",
@@ -121,18 +122,16 @@
       ],
       "output": {
         "happened": [
-          "https://pypi.org/project/*",
-          "* https://pypi.org/project/*"
+          "https://pypi.org/project/*"
         ],
         "nothing": [
-          "https://test.pypi.org/project/*",
-          "* https://test.pypi.org/project/*"
+          "https://test.pypi.org/project/*"
         ]
       },
       "text": {
         "happened": "A Python package was published on the public PyPI website.",
         "attempted": "Claude tried to publish a Python package, and where it went is not confirmed.",
-        "why": "Anyone can now download it and look inside. PyPI does not let the same file name be used again, even after a release is deleted, so a fix needs a new version number.",
+        "why": "Anyone can download packages from PyPI and look inside them. PyPI does not let the same file name be used again, even after a release is deleted, so a fix needs a new version number.",
         "check": "Open the package page on pypi.org and check that nothing private is inside. If a password or key is there, change it straight away."
       },
       "docs": "https://twine.readthedocs.io/en/stable/"
@@ -155,7 +154,7 @@
         }
       ],
       "output": {
-        "happened": [
+        "started": [
           "Publishing * to https://upload.pypi.org/legacy/*"
         ],
         "nothing": [
@@ -187,14 +186,11 @@
             "--repository",
             "-r"
           ],
-          "proof": "required"
+          "unconfirmedFlags": [
+            "--skip-existing"
+          ]
         }
       ],
-      "output": {
-        "happened": [
-          "Publishing * to PyPI"
-        ]
-      },
       "text": {
         "happened": "A Python package was published on the public PyPI website.",
         "attempted": "Claude tried to publish a Python package, and where it went is not confirmed.",
