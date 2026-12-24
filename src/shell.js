@@ -471,8 +471,8 @@ function unwrap(words) {
     if (name === 'timeout') i++;
     if (i >= rest.length) return null;
     rest = rest.slice(i);
-    if (name === 'pipx' && from === 2) {
-      // pipx accepts a requirement in place of a plain app name. Strip its
+    if (name === 'uvx' || (name === 'pipx' && from === 2)) {
+      // Both accept a requirement in place of a plain app name. Strip its
       // version/extras before the next iteration can mistake it for NAME=value.
       const requirement = /^([a-zA-Z0-9][a-zA-Z0-9_.-]*)(?:\[[a-zA-Z0-9_,. -]+\])?(?:(?:===|==|~=|!=|<=|>=|<|>).+)?$/.exec(rest[0].v);
       if (requirement) rest[0] = { ...rest[0], v: requirement[1] };
