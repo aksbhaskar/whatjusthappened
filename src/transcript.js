@@ -3,34 +3,56 @@
 const fs = require('fs');
 
 const STEPS = [2, 16, 64].map((mb) => mb * 1024 * 1024);
+const NEWLINE = 10;
 
-/** Parse the end of a transcript. Lines that are not valid records are skipped. */
-function readTail(file, bytes) {
+/** Parse the lines between two positions. Lines that are not valid records are skipped. */
+function parseLines(buffer, from, to) {
+  const records = [];
+  while (from < to) {
+    let end = buffer.indexOf(NEWLINE, from);
+    if (end < 0) end = to;
+    // Line by line, so that one unusual character does not make all the other text slower to read.
+    const line = buffer.toString('utf8', from, end);
+    from = end + 1;
+    if (!line.trim()) continue;
+    try {
+      const record = JSON.parse(line);
+      if (record && typeof record === 'object') records.push(record);
+    } catch {
+      // A half-written or unknown line. The rest is still useful.
+    }
+  }
+  return records;
+}
+
+/** Records from the end of a transcript, going back one step at a time until there are enough. */
+function readTail(file, enough) {
   const fd = fs.openSync(file, 'r');
   try {
+    // Taken once: lines added while this runs are left for the next time.
     const size = fs.fstatSync(fd).size;
-    const length = Math.min(size, bytes);
-    const buffer = Buffer.alloc(length);
-    let got = 0;
-    while (got < length) {
-      const n = fs.readSync(fd, buffer, got, length - got, size - length + got);
-      if (!n) break;
-      got += n;
-    }
-    const lines = buffer.toString('utf8', 0, got).split('\n');
-    const whole = length === size;
-    if (!whole) lines.shift();
-    const records = [];
-    for (const line of lines) {
-      if (!line.trim()) continue;
-      try {
-        const record = JSON.parse(line);
-        if (record && typeof record === 'object') records.push(record);
-      } catch {
-        // A half-written or unknown line. The rest is still useful.
+    // Filled from its end, so that a further step only reads and parses what is new.
+    const buffer = Buffer.alloc(Math.min(size, STEPS[STEPS.length - 1]));
+    let records = [];
+    let start = buffer.length;
+    let parsed = buffer.length;
+    for (const bytes of STEPS) {
+      const end = start;
+      start = Math.max(0, buffer.length - bytes);
+      let got = start;
+      while (got < end) {
+        const n = fs.readSync(fd, buffer, got, end - got, size - buffer.length + got);
+        if (!n) break;
+        got += n;
       }
+      const whole = bytes >= size;
+      // Unless the file starts here, the first line may be cut off. It waits for the next step.
+      const first = whole ? 0 : buffer.indexOf(NEWLINE, start) + 1 || parsed;
+      records = [...parseLines(buffer, first, parsed), ...records];
+      parsed = first;
+      if (whole || enough(records)) break;
     }
-    return { records, whole };
+    return records;
   } finally {
     fs.closeSync(fd);
   }
@@ -78,26 +100,23 @@ function turnStarts(records) {
 
 /** Records for one turn. back = 0 is the latest turn, 1 the one before it, and so on. */
 function readTurn(file, back = 0) {
-  let result = { records: [], whole: false };
-  for (const bytes of STEPS) {
-    result = readTail(file, bytes);
-    // One extra start proves the wanted turn was not cut off.
-    if (result.whole || turnStarts(result.records).length > back + 1) break;
-  }
-  const starts = turnStarts(result.records);
-  if (!starts.length) return back === 0 ? result.records : [];
+  // One extra start proves the wanted turn was not cut off.
+  const records = readTail(file, (some) => turnStarts(some).length > back + 1);
+  const starts = turnStarts(records);
+  if (!starts.length) return back === 0 ? records : [];
   const at = starts.length - 1 - back;
   if (at < 0) return [];
-  return result.records.slice(starts[at], starts[at + 1]);
+  return records.slice(starts[at], starts[at + 1]);
 }
 
 function outputOf(block, record) {
   const extra = record.toolUseResult;
-  const parts = [textOf(block.content)];
+  let text = textOf(block.content);
   if (extra && typeof extra === 'object') {
-    for (const key of ['stdout', 'stderr']) if (typeof extra[key] === 'string') parts.push(extra[key]);
+    // Added with += because that copies nothing until the text is used, and most of it never is.
+    for (const key of ['stdout', 'stderr']) if (typeof extra[key] === 'string') text += '\n' + extra[key];
   }
-  return parts.join('\n');
+  return text;
 }
 
 /** How a tool call ended: ok, fail, or null when it cannot be known. */

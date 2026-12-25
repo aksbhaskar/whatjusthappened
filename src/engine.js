@@ -68,6 +68,17 @@ function outputLines(text) {
     .filter(Boolean);
 }
 
+/** What a call printed. Most calls match no rule, so the lines are cut only when a rule asks for them. */
+function evidenceOf(call, usable) {
+  let lines;
+  return {
+    usable,
+    get lines() {
+      return (lines ||= outputLines(call.output));
+    },
+  };
+}
+
 /**
  * happened  - the exit code or the program's own output proves it
  * attempted - it was started, but nothing proves how it ended
@@ -93,14 +104,13 @@ function statusOf(rule, m, hit, outcome, evidence) {
 
 /** Output that shows a stored file, or that the command printed itself, proves nothing. */
 function evidenceFrom(call, commands) {
-  const lines = outputLines(call.output);
   const suspicious = commands.some(
     (c) =>
       FILE_READERS.has(c.name) ||
       (c.name === 'git' && ['log', 'show', 'diff'].includes(c.args[0])) ||
       (['echo', 'printf', 'write-output', 'write-host'].includes(c.name) && c.args.join(' ').includes('->')),
   );
-  return { lines, usable: commands.length < 2 || !suspicious };
+  return evidenceOf(call, commands.length < 2 || !suspicious);
 }
 
 /* ---------- putting it together ---------- */
@@ -112,7 +122,7 @@ function actionsIn(call) {
     const evidence = evidenceFrom(call, commands);
     return commands.map((cmd) => ({ cmd, writes: cmd.writes, outcome: cmd.outcome, evidence }));
   }
-  const evidence = { lines: outputLines(call.output), usable: true };
+  const evidence = evidenceOf(call, true);
   const key = WRITE_TOOLS[call.tool];
   const target = key && call.input[key];
   return [{ call, writes: typeof target === 'string' ? [target] : [], outcome: call.outcome, evidence }];

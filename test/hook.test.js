@@ -6,6 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const { ROOT, CLI, person, says, bash, tempDir, save, runHook, stopInput } = require('./helpers');
+const { readTurn } = require('../src/transcript');
 
 const LIVE = /new version of your live site was put online/;
 const silent = (r) => {
@@ -97,6 +98,76 @@ describe('the hook as a real process', () => {
     const target = path.join(dir, 'created.txt');
     runHook(stopInput(save([person('Go'), bash(`echo hi > "${target}"; $(touch "${target}")`), says('All done.')], dir)), { cwd: dir });
     assert.equal(fs.existsSync(target), false);
+  });
+});
+
+describe('reading the end of a long transcript', () => {
+  const MB = 1024 * 1024;
+  const line = (record) => JSON.stringify(record) + '\n';
+  const write = (...parts) => {
+    const file = path.join(tempDir(), 'session.jsonl');
+    fs.writeFileSync(file, Buffer.concat(parts.map((p) => Buffer.from(p))));
+    return file;
+  };
+  /** A record whose line, with its line end, is exactly this long. */
+  const filler = (bytes) => ({ type: 'system', note: 'x'.repeat(bytes - line({ type: 'system', note: '' }).length) });
+
+  test('nothing is lost where one step of reading ends and the next begins', () => {
+    const start = person('Go');
+    const marked = { type: 'system', note: '✓é' };
+    const bytes = Buffer.from(line(marked));
+    const [first, middle, newline] = [0, bytes.indexOf(0x9c), bytes.length - 1];
+    // The first step reads 2 MB. Make it begin at each of these places in the marked line.
+    for (const at of [first, first + 1, middle, middle + 1, newline, bytes.length]) {
+      const rest = filler(2 * MB - (bytes.length - at));
+      assert.deepEqual(readTurn(write(line(start), bytes, line(rest))), [start, marked, rest], `step begins at byte ${at}`);
+    }
+  });
+
+  test('a line longer than a step is read whole', () => {
+    const records = [person('Go'), filler(3 * MB), ...bash('ls')];
+    assert.deepEqual(readTurn(write(...records.map(line))), records);
+  });
+
+  test('only the last 64 MB are read', () => {
+    const block = filler(MB);
+    const file = write(line(person('Go')), ...bash('npm publish').map(line), ...Array(64).fill(line(block)));
+    // The 64 MB begin exactly at a line, but nothing shows that, so it counts as cut off.
+    assert.deepEqual(readTurn(file), Array(63).fill(block));
+    const last = says('All done.');
+    fs.appendFileSync(file, line(last));
+    assert.deepEqual(readTurn(file), [...Array(63).fill(block), last]);
+  });
+
+  test('line ends, damaged lines and a half-written last line', () => {
+    const [go, done] = [person('Go ✓'), says('All done.')];
+    const half = Buffer.from(line(person('✓'))).subarray(0, -6);
+    assert.deepEqual(readTurn(write([go, done].map((r) => JSON.stringify(r)).join('\r\n'))), [go, done]);
+    assert.deepEqual(readTurn(write(line(go), '{"a":\n\n \t\r\n', [0xff, 0xe2, 0x0a], line(done), half)), [go, done]);
+    assert.deepEqual(readTurn(write('')), []);
+  });
+
+  test('lines added while it reads are left for the next time', (t) => {
+    const [go, more] = [person('Go'), says('All done.')];
+    const file = write(line(go));
+    const read = fs.readSync;
+    const mock = t.mock.method(fs, 'readSync', (...args) => {
+      if (!mock.mock.callCount()) fs.appendFileSync(file, line(more));
+      return read(...args);
+    });
+    assert.deepEqual(readTurn(file), [go]);
+    mock.mock.restore();
+    assert.deepEqual(readTurn(file), [go, more]);
+  });
+
+  test('each line is parsed only once, however far back the task began', (t) => {
+    const records = [person('Go'), ...Array(17).fill(filler(MB)), says('All done.')];
+    const file = write(...records.map(line));
+    const parse = t.mock.method(JSON, 'parse');
+    const got = readTurn(file).length;
+    const parsed = parse.mock.callCount();
+    parse.mock.restore();
+    assert.deepEqual([got, parsed], [19, 19]);
   });
 });
 
