@@ -14,6 +14,8 @@ node --test
 
 To try your copy in Claude Code, run `claude --plugin-dir .` from the project folder.
 
+Three short pages explain the choices behind the project: [what it is for](docs/PRODUCT.md), [how it is designed](docs/DESIGN.md) and [what it protects against](docs/THREAT_MODEL.md). If you work with Claude Code, `/verify` in this folder checks a change by running the real thing.
+
 ## What makes a good rule
 
 A rule earns its place when someone who does not read code would want to know that the action happened. Ask four questions:
