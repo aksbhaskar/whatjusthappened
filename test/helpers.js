@@ -48,12 +48,6 @@ function tempDir(name = 'wjh test ') {
   return fs.mkdtempSync(path.join(os.tmpdir(), name));
 }
 
-function save(records, dir = tempDir()) {
-  const file = path.join(dir, 'session.jsonl');
-  fs.writeFileSync(file, records.flat().map((r) => (typeof r === 'string' ? r : JSON.stringify(r))).join('\n') + '\n');
-  return file;
-}
-
 /** Give records a time, in seconds after a made-up start. */
 const at = (seconds, records) =>
   [records].flat().map((r) => ({ ...r, timestamp: new Date(Date.UTC(2025, 0, 1) + seconds * 1000).toISOString() }));
@@ -65,6 +59,12 @@ function saveHelper(session, name, records, folder = '') {
   const file = path.join(dir, `agent-${name}.jsonl`);
   const mine = records.flat().map((r) => (typeof r === 'string' ? r : JSON.stringify({ ...r, isSidechain: true, agentId: name })));
   fs.writeFileSync(file, mine.join('\n') + '\n');
+  return file;
+}
+
+function save(records, dir = tempDir()) {
+  const file = path.join(dir, 'session.jsonl');
+  fs.writeFileSync(file, records.flat().map((r) => (typeof r === 'string' ? r : JSON.stringify(r))).join('\n') + '\n');
   return file;
 }
 
