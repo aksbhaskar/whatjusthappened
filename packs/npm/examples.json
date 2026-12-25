@@ -48,6 +48,174 @@
     "exitCode": 1
   },
   {
+    "rule": "package-published",
+    "expect": "happened",
+    "why": "Publishing with pnpm",
+    "command": "pnpm publish --access public",
+    "output": "+ tiny-shop@1.0.0",
+    "exitCode": 0
+  },
+  {
+    "rule": "package-published",
+    "expect": "happened",
+    "why": "Publishing every new workspace package with pnpm",
+    "command": "pnpm -r publish",
+    "output": "+ tiny-shop@1.0.0\n+ tiny-cart@2.0.0",
+    "exitCode": 0
+  },
+  {
+    "rule": "package-published",
+    "expect": "nothing",
+    "why": "Recursive pnpm publish with nothing new to publish",
+    "command": "pnpm -r publish",
+    "output": "",
+    "exitCode": 0
+  },
+  {
+    "rule": "package-published",
+    "expect": "nothing",
+    "why": "A pnpm practice run",
+    "command": "pnpm publish --dry-run",
+    "output": "+ tiny-shop@1.0.0",
+    "exitCode": 0
+  },
+  {
+    "rule": "package-published",
+    "expect": "nothing",
+    "why": "A pnpm script that happens to be called publish",
+    "command": "pnpm run publish",
+    "output": "done",
+    "exitCode": 0
+  },
+  {
+    "rule": "package-published",
+    "expect": "failed",
+    "why": "pnpm refused",
+    "command": "pnpm publish",
+    "output": "ERR_PNPM_FORBIDDEN 403 Forbidden",
+    "exitCode": 1
+  },
+  {
+    "rule": "package-published",
+    "expect": "happened",
+    "why": "Publishing with newer Yarn",
+    "command": "yarn npm publish --access public",
+    "output": "",
+    "exitCode": 0
+  },
+  {
+    "rule": "package-published",
+    "expect": "nothing",
+    "why": "A newer Yarn practice run",
+    "command": "yarn npm publish --dry-run",
+    "output": "",
+    "exitCode": 0
+  },
+  {
+    "rule": "package-published",
+    "expect": "nothing",
+    "why": "Staging with newer Yarn is not publishing yet",
+    "command": "yarn npm publish --staged",
+    "output": "",
+    "exitCode": 0
+  },
+  {
+    "rule": "package-published",
+    "expect": "attempted",
+    "why": "Newer Yarn may skip a version that already exists",
+    "command": "yarn npm publish --tolerate-republish",
+    "output": "",
+    "exitCode": 0
+  },
+  {
+    "rule": "package-published",
+    "expect": "failed",
+    "why": "Newer Yarn refused",
+    "command": "yarn npm publish",
+    "output": "error 403 Forbidden",
+    "exitCode": 1
+  },
+  {
+    "rule": "package-published",
+    "expect": "happened",
+    "why": "Publishing with Yarn 1",
+    "command": "yarn publish --new-version 1.0.0 --access public",
+    "output": "success Published.",
+    "exitCode": 0
+  },
+  {
+    "rule": "package-published",
+    "expect": "nothing",
+    "why": "A Yarn script that happens to be called publish",
+    "command": "yarn run publish",
+    "output": "done",
+    "exitCode": 0
+  },
+  {
+    "rule": "package-published",
+    "expect": "failed",
+    "why": "Yarn 1 refused",
+    "command": "yarn publish --new-version 1.0.0",
+    "output": "error 403 Forbidden",
+    "exitCode": 1
+  },
+  {
+    "rule": "package-published",
+    "expect": "happened",
+    "why": "Publishing with Bun",
+    "command": "bun publish --access public",
+    "output": " + tiny-shop@1.0.0",
+    "exitCode": 0
+  },
+  {
+    "rule": "package-published",
+    "expect": "happened",
+    "why": "Publishing workspace packages with Bun",
+    "command": "bun publish --recursive",
+    "output": " + tiny-shop@1.0.0",
+    "exitCode": 0
+  },
+  {
+    "rule": "package-published",
+    "expect": "nothing",
+    "why": "Recursive Bun publish where every package is skipped",
+    "command": "bun publish --recursive",
+    "output": "skipped tiny-shop: already on the registry",
+    "exitCode": 0
+  },
+  {
+    "rule": "package-published",
+    "expect": "nothing",
+    "why": "A Bun practice run",
+    "command": "bun publish --dry-run",
+    "output": " + tiny-shop@1.0.0",
+    "exitCode": 0
+  },
+  {
+    "rule": "package-published",
+    "expect": "nothing",
+    "why": "A Bun script that happens to be called publish",
+    "command": "bun run publish",
+    "output": "done",
+    "exitCode": 0
+  },
+  {
+    "rule": "package-published",
+    "expect": "attempted",
+    "why": "Bun may skip a version that already exists",
+    "command": "bun publish --tolerate-republish",
+    "output": "",
+    "exitCode": 0
+  },
+  {
+    "rule": "package-published",
+    "expect": "failed",
+    "why": "Bun refused",
+    "command": "bun publish",
+    "output": "error: 403 Forbidden",
+    "exitCode": 1
+  },
+  {
     "rule": "package-removed",
     "expect": "happened",
     "why": "Taking down a version",
@@ -69,6 +237,22 @@
     "why": "npm refused",
     "command": "npm unpublish tiny-shop --force",
     "output": "npm error code E403\nnpm error 403 Forbidden",
+    "exitCode": 1
+  },
+  {
+    "rule": "package-removed",
+    "expect": "happened",
+    "why": "Taking down a version with pnpm",
+    "command": "pnpm unpublish tiny-shop@1.0.0",
+    "output": "- tiny-shop@1.0.0",
+    "exitCode": 0
+  },
+  {
+    "rule": "package-removed",
+    "expect": "failed",
+    "why": "pnpm refused to take it down",
+    "command": "pnpm unpublish tiny-shop --force",
+    "output": "ERR_PNPM_UNPUBLISH_FORBIDDEN",
     "exitCode": 1
   },
   {

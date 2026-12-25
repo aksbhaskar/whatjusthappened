@@ -2,10 +2,12 @@
   "$schema": "../../schema/pack.schema.json",
   "id": "npm",
   "name": "npm publishing",
-  "description": "Publishing packages for other people to install, and who controls them",
+  "description": "Publishing packages for other people to install with npm, pnpm, Yarn or Bun, and who controls them",
   "programs": {
     "npm": {
-      "names": ["npm"],
+      "names": [
+        "npm"
+      ],
       "valueFlags": [
         "-w",
         "--workspace",
@@ -24,6 +26,69 @@
         "--expires",
         "--packages"
       ]
+    },
+    "pnpm": {
+      "names": [
+        "pnpm"
+      ],
+      "valueFlags": [
+        "--tag",
+        "--access",
+        "--new-version",
+        "--publish-branch",
+        "--otp",
+        "--filter",
+        "-F",
+        "--registry",
+        "--publish-wait-timeout",
+        "--release-notes",
+        "--publication-name",
+        "--dir",
+        "-C",
+        "--reporter",
+        "--loglevel",
+        "--store-dir",
+        "--virtual-store-dir",
+        "--modules-dir"
+      ]
+    },
+    "yarn": {
+      "names": [
+        "yarn"
+      ],
+      "valueFlags": [
+        "--access",
+        "--tag",
+        "--otp",
+        "--new-version",
+        "--registry",
+        "--cwd",
+        "--cache-folder",
+        "--mutex",
+        "--proxy",
+        "--https-proxy"
+      ]
+    },
+    "bun": {
+      "names": [
+        "bun"
+      ],
+      "valueFlags": [
+        "--access",
+        "--tag",
+        "--gzip-level",
+        "--auth-type",
+        "--otp",
+        "--registry",
+        "--ca",
+        "--cafile",
+        "--filter",
+        "-F",
+        "--omit",
+        "--cwd",
+        "--config",
+        "-c"
+      ]
     }
   },
   "rules": [
@@ -35,13 +100,108 @@
         {
           "type": "command",
           "program": "npm",
-          "subcommand": ["publish"],
-          "flagsNone": ["--dry-run"]
+          "subcommand": [
+            "publish"
+          ],
+          "flagsNone": [
+            "--dry-run"
+          ]
+        },
+        {
+          "type": "command",
+          "program": "pnpm",
+          "subcommand": [
+            "publish"
+          ],
+          "flagsAny": [
+            "-r",
+            "--recursive",
+            "--filter",
+            "-F"
+          ],
+          "flagsNone": [
+            "--dry-run"
+          ],
+          "proof": "or-nothing"
+        },
+        {
+          "type": "command",
+          "program": "pnpm",
+          "subcommand": [
+            "publish"
+          ],
+          "flagsNone": [
+            "--dry-run"
+          ]
+        },
+        {
+          "type": "command",
+          "program": "yarn",
+          "subcommand": [
+            "npm publish"
+          ],
+          "flagsNone": [
+            "--dry-run",
+            "-n",
+            "--staged"
+          ],
+          "unconfirmedFlags": [
+            "--tolerate-republish"
+          ]
+        },
+        {
+          "type": "command",
+          "program": "yarn",
+          "subcommand": [
+            "publish"
+          ],
+          "flagsNone": [
+            "--dry-run"
+          ]
+        },
+        {
+          "type": "command",
+          "program": "bun",
+          "subcommand": [
+            "publish"
+          ],
+          "flagsAny": [
+            "-r",
+            "--recursive",
+            "--filter",
+            "-F"
+          ],
+          "flagsNone": [
+            "--dry-run"
+          ],
+          "proof": "or-nothing"
+        },
+        {
+          "type": "command",
+          "program": "bun",
+          "subcommand": [
+            "publish"
+          ],
+          "flagsNone": [
+            "--dry-run"
+          ],
+          "unconfirmedFlags": [
+            "--tolerate-republish"
+          ]
         }
       ],
       "output": {
-        "happened": ["+ *@*"],
-        "failed": ["npm error *", "npm ERR! *"]
+        "happened": [
+          "+ *@*",
+          "success Published*"
+        ],
+        "failed": [
+          "npm error *",
+          "npm ERR! *",
+          "ERR_PNPM_*",
+          "error *",
+          "error:*"
+        ]
       },
       "text": {
         "happened": "A package was published, by default to the public npm website.",
@@ -59,13 +219,33 @@
         {
           "type": "command",
           "program": "npm",
-          "subcommand": ["unpublish"],
-          "flagsNone": ["--dry-run"]
+          "subcommand": [
+            "unpublish"
+          ],
+          "flagsNone": [
+            "--dry-run"
+          ]
+        },
+        {
+          "type": "command",
+          "program": "pnpm",
+          "subcommand": [
+            "unpublish"
+          ],
+          "minArgs": 1
         }
       ],
       "output": {
-        "happened": ["- *@*"],
-        "failed": ["npm error *", "npm ERR! *"]
+        "happened": [
+          "- *@*"
+        ],
+        "failed": [
+          "npm error *",
+          "npm ERR! *",
+          "ERR_PNPM_*",
+          "error *",
+          "error:*"
+        ]
       },
       "text": {
         "happened": "A published package, or a version of one, was taken down from npm.",
@@ -83,8 +263,12 @@
         {
           "type": "command",
           "program": "npm",
-          "subcommand": ["access set"],
-          "argsAny": ["status=public"]
+          "subcommand": [
+            "access set"
+          ],
+          "argsAny": [
+            "status=public"
+          ]
         }
       ],
       "text": {
@@ -103,7 +287,10 @@
         {
           "type": "command",
           "program": "npm",
-          "subcommand": ["owner add", "author add"],
+          "subcommand": [
+            "owner add",
+            "author add"
+          ],
           "minArgs": 1
         }
       ],
@@ -123,7 +310,9 @@
         {
           "type": "command",
           "program": "npm",
-          "subcommand": ["token create"]
+          "subcommand": [
+            "token create"
+          ]
         }
       ],
       "text": {
@@ -142,7 +331,10 @@
         {
           "type": "command",
           "program": "npm",
-          "subcommand": ["dist-tag add", "dist-tags add"],
+          "subcommand": [
+            "dist-tag add",
+            "dist-tags add"
+          ],
           "minArgs": 1
         }
       ],
