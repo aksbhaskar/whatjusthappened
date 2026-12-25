@@ -222,6 +222,15 @@ describe('results', () => {
   });
 });
 
+describe('asking for help', () => {
+  for (const command of ['gh repo delete -h', 'npm publish -h', 'npm unpublish -h', 'git push -h', 'supabase db push -h']) {
+    test(command, () => assert.deepEqual(one(command), []));
+  }
+  test('-h with a value is not a request for help', () => {
+    assert.deepEqual(one('gh repo create shop --public -h https://example.com'), ['git/github-made-public:happened']);
+  });
+});
+
 describe('speed and odd input', () => {
   const quick = (name, fn) => test(name, () => {
     const start = Date.now();

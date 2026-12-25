@@ -19,6 +19,8 @@ function matchCommand(m, pack, cmd) {
   if (!program.names.includes(cmd.name)) return null;
   const parsed = readArgs(cmd.args, program);
   if (hasFlag(parsed, '--help')) return null;
+  // "-h" can also be an option with a value, such as a homepage. At the very end it asks for help.
+  if (cmd.args.at(-1) === '-h') return null;
 
   let rest = parsed.plain;
   if (m.subcommand) {
