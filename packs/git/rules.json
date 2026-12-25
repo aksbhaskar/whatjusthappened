@@ -107,7 +107,7 @@
           "program": "git",
           "subcommand": ["push"],
           "flagsAny": ["--force", "-f", "--force-with-lease", "--mirror"],
-          "flagsNone": ["--dry-run", "-n", "--delete", "-d"],
+          "flagsNone": ["--dry-run", "--dry", "-n", "--delete", "-d"],
           "proof": "required"
         },
         {
@@ -115,7 +115,7 @@
           "program": "git",
           "subcommand": ["push"],
           "argsAny": ["+*"],
-          "flagsNone": ["--dry-run", "-n", "--delete", "-d"],
+          "flagsNone": ["--dry-run", "--dry", "-n", "--delete", "-d"],
           "proof": "required"
         }
       ],
@@ -166,7 +166,7 @@
           "program": "git",
           "subcommand": ["clean"],
           "flagsAny": ["-f", "--force"],
-          "flagsNone": ["-n", "--dry-run"],
+          "flagsNone": ["-n", "--dry-run", "--dry"],
           "unconfirmedFlags": ["-q", "--quiet"],
           "proof": "or-nothing"
         }
@@ -192,7 +192,7 @@
           "type": "command",
           "program": "git",
           "subcommand": ["push"],
-          "flagsNone": ["--dry-run", "-n", "--delete", "-d"],
+          "flagsNone": ["--dry-run", "--dry", "-n", "--delete", "-d"],
           "argsNone": [":*"]
         }
       ],
