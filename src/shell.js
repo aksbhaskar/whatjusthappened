@@ -12,56 +12,72 @@
 
 const MAX_DEPTH = 8;
 const MAX_LENGTH = 200000;
+const MAX_NESTING = 200;
+const MAX_SUM = 300;
 
 const LOOP_OR_IF = { if: 'fi', while: 'done', until: 'done', for: 'done', select: 'done', case: 'esac' };
 const FILLER = new Set(['then', 'else', 'elif', 'do']);
+const COMMAND_FOLLOWS = new Set([...FILLER, 'if', 'while', 'until', '{', '!']);
 
 /* ---------- splitting text into words and operators ---------- */
 
-function closingParen(src, start) {
-  // src[start] is just after an opening "(". Returns the index of its ")".
-  let depth = 1;
-  for (let i = start; i < src.length; i++) {
-    const c = src[i];
-    if (c === '\\') i++;
-    else if (c === "'") {
-      const end = src.indexOf("'", i + 1);
-      if (end === -1) return -1;
-      i = end;
-    } else if (c === '"') {
-      i++;
-      while (i < src.length && src[i] !== '"') i += src[i] === '\\' ? 2 : 1;
-    } else if (c === '(') depth++;
-    else if (c === ')' && --depth === 0) return i;
+/** For sums such as ((1 << 2)): the position after the "))", or -1 when this holds commands instead. */
+function endOfSum(src, start) {
+  // src[start] is just after the opening "((".
+  let depth = 0;
+  for (let i = start; i < src.length && i < start + MAX_SUM; i++) {
+    if (src[i] === '(') depth++;
+    else if (src[i] === ')' && depth-- === 0) return src[i + 1] === ')' ? i + 2 : -1;
   }
   return -1;
 }
 
-function tokenize(src, shell, depth) {
+/**
+ * Split text from a position into words and operators. With inside set, the text is
+ * what follows "$(", and reading stops at the ")" that belongs to it. Reading it word by
+ * word is the only safe way to find that bracket: documents, comments and the branches
+ * of a case may all hold a ")" or a quote of their own.
+ * @returns {{tokens:object[],end:number}} end is -1 when the closing bracket is missing
+ */
+function tokenize(src, shell, depth, from = 0, inside = false) {
   const ps = shell === 'powershell';
   const esc = ps ? '`' : '\\';
   const tokens = [];
   const heredocs = [];
+  const cases = [];
+  let brackets = 0;
+  let braces = 0;
   let word = null;
-  let i = 0;
+  let i = from;
 
   const begin = () => (word = word || { t: 'word', v: '', quoted: false, subs: [] });
   const flush = () => {
-    if (word) tokens.push(word);
+    if (!word) return;
+    if (inside && !word.quoted && (word.v === 'case' || word.v === 'esac')) {
+      const prev = tokens[tokens.length - 1];
+      if (!prev || prev.t === 'op' || (!prev.quoted && COMMAND_FOLLOWS.has(prev.v))) {
+        if (word.v === 'case') cases.push(brackets);
+        else cases.pop();
+      }
+    }
+    tokens.push(word);
     word = null;
   };
   const op = (v) => {
     flush();
     tokens.push({ t: 'op', v });
   };
-  const substitute = (from) => {
-    // from is just after "(". Commands in here do run, but nothing proves how they ended.
-    const end = closingParen(src, from);
-    if (end === -1) return src.length;
+  const substitute = (start) => {
+    // start is just after "(". Commands in here do run, but nothing proves how they ended.
+    const sum = !ps && src[start] === '(' ? endOfSum(src, start + 1) : -1;
+    if (depth >= MAX_NESTING) throw new Error('too deeply nested');
+    const inner = sum === -1 ? tokenize(src, shell, depth + 1, start, true) : tokenize(src.slice(start + 1, sum - 2), shell, depth + 1);
+    if (inner.end === -1) return src.length;
     begin();
     word.v += '$()';
-    if (depth < MAX_DEPTH) word.subs.push(parse(src.slice(from, end), shell, depth + 1));
-    return end + 1;
+    if (sum !== -1) for (const tok of inner.tokens) word.subs.push(...(tok.subs || []));
+    else if (depth < MAX_DEPTH) word.subs.push(arrange(inner.tokens, shell));
+    return sum === -1 ? inner.end : sum;
   };
 
   while (i < src.length) {
@@ -76,6 +92,28 @@ function tokenize(src, shell, depth) {
         word.v += next;
         i += 2;
       }
+    } else if (braces && !'\'"`$'.includes(c)) {
+      // Inside ${...} a space, ";" or bracket is only text.
+      if (c === '}') braces--;
+      word.v += c;
+      i++;
+    } else if (!ps && c === '$' && next === '{') {
+      begin();
+      word.v += '${';
+      braces++;
+      i += 2;
+    } else if (!ps && c === '$' && next === "'") {
+      // $'...' is the one kind of single quotes in which a backslash protects a quote.
+      begin();
+      word.quoted = true;
+      i += 2;
+      while (i < src.length && src[i] !== "'") {
+        if (src[i] === '\\' && src[i + 1] !== undefined) {
+          word.v += '\\\'"'.includes(src[i + 1]) ? src[i + 1] : src.slice(i, i + 2);
+          i += 2;
+        } else word.v += src[i++];
+      }
+      i++;
     } else if (ps && c === '@' && (next === '"' || next === "'")) {
       const end = src.indexOf('\n' + next + '@', i + 2);
       begin();
@@ -92,7 +130,8 @@ function tokenize(src, shell, depth) {
       begin();
       word.quoted = true;
       i++;
-      while (i < src.length && src[i] !== '"') {
+      const open = [];
+      while (i < src.length && (src[i] !== '"' || open.length)) {
         if (src[i] === esc && src[i + 1] !== undefined) {
           const e = src[i + 1];
           if (ps || '$`"\\\n'.includes(e)) word.v += e === '\n' ? '' : e;
@@ -107,7 +146,15 @@ function tokenize(src, shell, depth) {
             if (depth < MAX_DEPTH) word.subs.push(parse(src.slice(i + 1, end), shell, depth + 1));
             i = end + 1;
           }
-        } else word.v += src[i++];
+        } else {
+          // "${x:-"a b"}" is one piece of text, with quotes inside the braces.
+          const top = open[open.length - 1];
+          if (!ps && src[i] === '$' && src[i + 1] === '{') open.push('{');
+          else if (src[i] === '}' && top === '{') open.pop();
+          else if (src[i] === '"') top === '"' ? open.pop() : open.push('"');
+          if (src[i] !== '"') word.v += src[i];
+          i++;
+        }
       }
       i++;
     } else if (!ps && c === '`') {
@@ -130,14 +177,21 @@ function tokenize(src, shell, depth) {
       op('\n');
       i++;
       while (heredocs.length) {
-        const { mark, dash } = heredocs.shift();
+        const { mark, dash, quoted } = heredocs.shift();
+        let joined = false;
         while (i < src.length) {
           let end = src.indexOf('\n', i);
           if (end === -1) end = src.length;
           let line = src.slice(i, end).replace(/\r$/, '');
           if (dash) line = line.replace(/^\t+/, '');
+          if (inside && !joined && line.startsWith(mark + ')')) {
+            i = src.indexOf(mark, i) + mark.length;
+            break;
+          }
           i = end + 1;
-          if (line === mark) break;
+          if (line === mark && !joined) break;
+          // A backslash at the end of a line joins the next line to it, unless the mark was quoted.
+          joined = !quoted && /\\*$/.exec(line.slice(-1000))[0].length % 2 === 1;
         }
       }
     } else if (c === ' ' || c === '\t' || c === '\r') {
@@ -161,6 +215,7 @@ function tokenize(src, shell, depth) {
     } else if (c === ';') {
       op(';');
       i++;
+      if (src[i] === ';' || (!ps && src[i] === '&')) tokens[tokens.length - 1].ends = true;
       while (src[i] === ';' || (src[i] === '&' && src[i - 1] === ';')) i++;
     } else if (c === '<' || c === '>') {
       if (word && !word.quoted && (/^\d$/.test(word.v) || (ps && word.v === '*'))) word = null;
@@ -177,26 +232,42 @@ function tokenize(src, shell, depth) {
         while (src[i] === ' ' || src[i] === '\t') i++;
         let mark = '';
         let quote = '';
+        let quoted = false;
         while (i < src.length && (quote || !/[\s;|&<>()]/.test(src[i]))) {
           if (quote) {
             if (src[i] === quote) quote = '';
             else mark += src[i];
-          } else if (src[i] === "'" || src[i] === '"') quote = src[i];
-          else if (src[i] !== '\\') mark += src[i];
+          } else if (src[i] === "'" || src[i] === '"') {
+            quote = src[i];
+            quoted = true;
+          } else if (src[i] === '\\') quoted = true;
+          else mark += src[i];
           i++;
         }
-        if (mark) heredocs.push({ mark, dash });
+        if (mark || quoted) heredocs.push({ mark, dash, quoted });
       } else if (next === '&') {
         i += 2;
-        while (/[\d-]/.test(src[i] || '')) i++;
+        if (/[\d-]/.test(src[i] || '')) while (/[\d-]/.test(src[i] || '')) i++;
+        else tokens.push({ t: 'redir', v: c });
       } else {
         tokens.push({ t: 'redir', v: c === '<' ? '<' : '>' });
         i += next === '>' || next === '|' ? 2 : 1;
       }
+    } else if (!ps && c === '(' && next === '(' && !word && endOfSum(src, i + 2) !== -1) {
+      const end = endOfSum(src, i + 2);
+      const inner = tokenize(src.slice(i + 2, end - 2), shell, depth + 1);
+      tokens.push({ t: 'sum', subs: inner.tokens.flatMap((tok) => tok.subs || []) });
+      i = end;
     } else if (c === '(' || c === ')') {
       op(c);
       i++;
-    } else if (ps && (c === '{' || c === '}') && !(word && word.v.endsWith('$'))) {
+      if (c === '(') brackets++;
+      else if (inside && cases[cases.length - 1] === brackets) continue; // the "pattern)" of a case branch
+      else if (inside && brackets === 0) {
+        tokens.pop();
+        return { tokens, end: i };
+      } else brackets--;
+    } else if (ps && (c === '{' || c === '}') && !(word && src[i - 1] === '$')) {
       op(c);
       i++;
     } else {
@@ -206,13 +277,16 @@ function tokenize(src, shell, depth) {
     }
   }
   flush();
-  return tokens;
+  return { tokens, end: inside ? -1 : src.length };
 }
 
 /* ---------- arranging words into lists, pipelines and commands ---------- */
 
 function parse(src, shell, depth = 0) {
-  const tokens = tokenize(src, shell, depth);
+  return arrange(tokenize(src, shell, depth).tokens, shell);
+}
+
+function arrange(tokens, shell) {
   let pos = 0;
   let level = 0;
 
@@ -222,21 +296,37 @@ function parse(src, shell, depth = 0) {
 
   function script(stop) {
     const lists = [];
+    // Only one branch of an if or case runs, so each list that starts one is marked.
+    let pattern = stop === 'esac';
+    let branch = false;
     while (pos < tokens.length) {
       const tok = peek();
       if (isOp(tok, '\n') || isOp(tok, ';') || isOp(tok, '&')) {
+        if (tok.ends && stop === 'esac') pattern = true;
         pos++;
         continue;
       }
       if (stop && (isOp(tok, stop) || bare(tok) === stop)) break;
+      if (pattern) {
+        // The "pattern)" part of a case branch.
+        skipTo((t) => isOp(t, ')'));
+        pos++;
+        pattern = false;
+        branch = true;
+        continue;
+      }
       if (isOp(tok, ')') || isOp(tok, '}')) {
-        // The "pattern)" part of a case branch, or a stray bracket.
-        if (stop === 'esac') lists.pop();
         pos++;
         continue;
       }
+      if (FILLER.has(bare(tok))) {
+        pos++;
+        branch = true;
+        continue;
+      }
       const before = pos;
-      lists.push(andOr(stop));
+      lists.push({ ...andOr(stop), branch });
+      branch = false;
       if (pos === before) pos++;
     }
     return { lists };
@@ -255,8 +345,8 @@ function parse(src, shell, depth = 0) {
 
   function pipeline(stop) {
     let negated = false;
-    while (bare(peek()) === '!') {
-      negated = true;
+    while (bare(peek()) === '!' || (bare(peek()) === 'time' && startsBlock(tokens[pos + 1]))) {
+      if (bare(peek()) === '!') negated = true;
       pos++;
     }
     const nodes = [command(stop)];
@@ -268,12 +358,17 @@ function parse(src, shell, depth = 0) {
     return { nodes, negated };
   }
 
+  function startsBlock(tok) {
+    const word = bare(tok);
+    return shell !== 'powershell' && (isOp(tok, '(') || word === '{' || word === '!' || Object.prototype.hasOwnProperty.call(LOOP_OR_IF, word));
+  }
+
   function skipTo(test) {
     while (pos < tokens.length && !test(peek())) pos++;
   }
 
   function nested(close, kind) {
-    if (++level > 200) throw new Error('too deeply nested');
+    if (++level > MAX_NESTING) throw new Error('too deeply nested');
     const inner = script(close);
     level--;
     if (pos < tokens.length) pos++;
@@ -289,7 +384,8 @@ function parse(src, shell, depth = 0) {
       const first = bare(peek());
       if (first && Object.prototype.hasOwnProperty.call(LOOP_OR_IF, first)) {
         pos++;
-        if (first === 'for' || first === 'select') skipTo((t) => isOp(t, ';') || isOp(t, '\n'));
+        if (peek() && peek().t === 'sum') pos++;
+        else if (first === 'for' || first === 'select') skipTo((t) => isOp(t, ';') || isOp(t, '\n'));
         if (first === 'case') {
           skipTo((t) => bare(t) === 'in');
           pos++;
@@ -306,17 +402,27 @@ function parse(src, shell, depth = 0) {
         return { type: 'none' };
       }
       if (first === 'function') {
+        const name = tokens[pos + 1];
         pos += 2;
-        while (isOp(peek(), '(') || isOp(peek(), ')') || isOp(peek(), '\n')) pos++;
-        command(stop);
-        return { type: 'none' };
+        if (isOp(peek(), '(') && isOp(tokens[pos + 1], ')')) pos += 2;
+        return define(name ? name.v : '', stop);
       }
+      if (peek() && peek().t === 'sum') return trailing({ type: 'command', words: [], writes: [], inner: tokens[pos++].subs });
     } else if (isOp(peek(), '&')) pos++;
     if (isOp(peek(), '(')) {
       pos++;
-      return trailing(nested(')', shell === 'powershell' ? 'maybe' : 'group'));
+      return trailing(nested(')', shell === 'powershell' ? 'maybe' : 'subshell'));
     }
     return simple();
+  }
+
+  function define(name, stop) {
+    // name() { ... } only defines something. It does not run it.
+    if (++level > MAX_NESTING) throw new Error('too deeply nested');
+    while (isOp(peek(), '\n')) pos++;
+    const body = command(stop);
+    level--;
+    return { type: 'define', name, body };
   }
 
   function trailing(node) {
@@ -354,11 +460,8 @@ function parse(src, shell, depth = 0) {
         skipTo((t) => isOp(t, ')'));
         pos++;
       } else if (isOp(tok, '(') && shell !== 'powershell' && words.length === 1 && isOp(tokens[pos + 1], ')')) {
-        // name() { ... } only defines something. It does not run it.
         pos += 2;
-        while (isOp(peek(), '\n')) pos++;
-        command(null);
-        return { type: 'none' };
+        return define(words[0].v, null);
       } else if (shell === 'powershell' && (isOp(tok, '(') || isOp(tok, '{'))) {
         pos++;
         inner.push(nested(tok.v === '(' ? ')' : '}', 'maybe').script);
@@ -429,17 +532,54 @@ function unwrap(words) {
   return null;
 }
 
-function mayStopEarly(node, outcome) {
-  // "exit 0" part way through means later commands may never have run.
-  if (node.type === 'command') {
-    const cmd = unwrap(node.words);
-    if (!cmd || (cmd.name !== 'exit' && cmd.name !== 'return' && cmd.name !== 'exec')) return false;
-    const code = cmd.args[0] && cmd.args[0].v;
-    return !(cmd.name !== 'exec' && /^[1-9]\d*$/.test(code || '') && outcome === 'ok');
+/** The word Bash looks up first, skipping settings in front of it and "command" or "builtin". */
+function lookedUp(words) {
+  let at = 0;
+  let direct = true;
+  while (at < words.length && /^[A-Za-z_][A-Za-z0-9_]*\+?=/.test(words[at].v)) at++;
+  while (words[at + 1] && (words[at].v === 'command' || words[at].v === 'builtin') && !words[at + 1].v.startsWith('-')) {
+    at++;
+    direct = false;
   }
-  if (!node.script) return false;
-  return node.script.lists.some((l) => l.items.some((p) => p.nodes.some((n) => mayStopEarly(n, outcome))));
+  return { name: words[at] ? words[at].v : '', args: words.slice(at + 1).map((w) => w.v), direct };
 }
+
+/** Read options the way "set" and "bash" do: -e, +e, -euo pipefail, -o errexit. */
+function readOptions(args) {
+  const switched = {};
+  let i = 0;
+  for (; i < args.length && /^[-+]./.test(args[i]); i++) {
+    if (args[i] === '--') {
+      i++;
+      break;
+    }
+    if (args[i].startsWith('--')) continue;
+    const on = args[i][0] === '-';
+    for (const letter of args[i].slice(1)) switched[letter === 'o' || letter === 'O' ? args[++i] : letter] = on;
+  }
+  return { switched, rest: args.slice(i) };
+}
+
+/** The settings of a shell after some options were switched. */
+function withOptions(state, { e, errexit = e, pipefail = state.pipefail }) {
+  return { ...state, stopOnError: errexit === undefined ? state.stopOnError : errexit, pipefail };
+}
+
+/** What is still certain when it is not known which of two settings the shell has. */
+const either = (a, b) => ({
+  ...b,
+  stopOnError: a.stopOnError && b.stopOnError,
+  pipefail: a.pipefail === b.pipefail ? a.pipefail : null,
+});
+
+// Ways in which a command can end the whole shell, so that later commands may never have run.
+const WITH_ERROR = 1; // "exit 1"
+const WITH_ANY_CODE = 2; // "exit 0" or "exit $code"
+const CHANGES_CODE = 4; // a trap that replaces the exit code at the end
+const ANYTHING = WITH_ERROR | WITH_ANY_CODE | CHANGES_CODE;
+const MAX_REPLAYED = 20000;
+
+const wayOut = (code) => (/^\d+$/.test(code || '') && Number(code) % 256 !== 0 ? WITH_ERROR : WITH_ANY_CODE);
 
 /**
  * List every command the text would start.
@@ -448,89 +588,190 @@ function mayStopEarly(node, outcome) {
 function readCommands(text, outcome, shell = 'bash') {
   if (typeof text !== 'string' || text.length > MAX_LENGTH) return [];
   const found = [];
-  const state = { stopOnError: false, pipefail: false };
+  // stopOnError: set -e is known to be on. pipefail: true, false, or null when not known.
+  const fresh = () => ({ stopOnError: false, pipefail: false, functions: Object.create(null) });
+  let state = fresh();
+  // Functions that are being called now. Their commands are not listed, only what they do to the shell.
+  const calls = [];
+  let replayed = 0;
 
-  function walk(tree, result, kind, depth) {
-    let certain = true;
-    tree.lists.forEach((list, index) => {
-      const last = index === tree.lists.length - 1;
-      let r = null;
-      if (certain && !list.background) {
-        if (last) r = result;
-        else if (result === 'ok' && state.stopOnError && list.items.length === 1 && !list.items[0].negated) r = 'ok';
-      }
-      doList(list, r, kind, depth);
-      if (list.items.some((p) => p.nodes.some((n) => mayStopEarly(n, result)))) certain = false;
-    });
+  /** Read something that runs in a copy of the shell: it cannot change or stop this one. */
+  function apart(read) {
+    const before = state;
+    state = { ...state, functions: Object.create(state.functions) };
+    read();
+    state = before;
   }
 
-  function doList(list, result, kind, depth) {
+  /**
+   * result is 'ok', 'fail', null, or 'passed': the shell went on to the next command with
+   * set -e on, so nothing that set -e acts on can have failed.
+   * ignored is true where Bash ignores set -e, such as on the left of "&&".
+   * Every reader below returns the ways in which it may have ended the whole shell.
+   */
+  function walk(tree, result, kind, depth, ignored) {
+    let ways = 0;
+    let start = null; // the settings before the first branch of an if, case or loop
+    let others = null; // the settings after the other branches
+    tree.lists.forEach((list, index) => {
+      if (list.branch) {
+        others = start ? either(others, state) : state;
+        start = start || state;
+        state = start;
+      }
+      const last = index === tree.lists.length - 1;
+      const certain = result === 'fail' ? ways === 0 : !(ways & WITH_ANY_CODE);
+      let r = null;
+      if (certain && !list.background) {
+        if (last && result !== 'passed') r = result;
+        else if (result !== 'fail' && result && state.stopOnError && !ignored && list.items.length === 1 && !list.items[0].negated) r = 'passed';
+      }
+      if (list.background) apart(() => doList(list, null, kind, depth, ignored));
+      else ways |= doList(list, r, kind, depth, ignored);
+    });
+    if (start) state = either(either(start, others), state);
+    return ways;
+  }
+
+  function doList(list, result, kind, depth, ignored) {
+    const results = [];
     let r = result;
     for (let i = list.items.length - 1; i >= 0; i--) {
       const before = i > 0 ? list.ops[i - 1] : null;
-      doPipeline(list.items[i], before === '||' && r === 'ok' ? null : r, kind, depth);
+      results[i] = before === '||' && r === 'ok' ? null : r;
       if (before === '&&') r = r === 'ok' ? 'ok' : null;
       else if (before === '||') r = r === 'fail' ? 'fail' : null;
     }
-  }
-
-  function doPipeline(pipe, result, kind, depth) {
-    const r = pipe.negated ? null : result;
-    pipe.nodes.forEach((node, index) => {
-      const last = index === pipe.nodes.length - 1;
-      let mine = null;
-      if (pipe.nodes.length === 1) mine = r;
-      else if (state.pipefail) mine = r === 'ok' ? 'ok' : null;
-      else if (last) mine = r;
-      doNode(node, mine, kind, depth);
+    let ways = 0;
+    const parts = [];
+    list.items.forEach((pipe, i) => {
+      parts.push(found.length);
+      const doubt = ways & (results[i] === 'fail' ? CHANGES_CODE : WITH_ANY_CODE);
+      const mine = doubt ? null : results[i];
+      const before = state;
+      ways |= doPipeline(pipe, mine, kind, depth, ignored || i < list.items.length - 1);
+      // "a && set -e" may never have reached the second half.
+      if (i > 0 && mine !== 'ok') state = either(before, state);
     });
+    // Listed from last to first, which decides the order of equally serious things in the note.
+    const listed = parts.length > 1 ? found.splice(parts[0]) : [];
+    for (let i = parts.length - 1; listed.length && i >= 0; i--) {
+      for (let at = parts[i]; at < (i + 1 < parts.length ? parts[i + 1] : parts[0] + listed.length); at++) found.push(listed[at - parts[0]]);
+    }
+    return ways;
   }
 
-  function doNode(node, result, kind, depth) {
-    if (node.type === 'none') return;
-    if (node.type === 'group' || node.type === 'maybe') {
-      if (node.writes) found.push({ name: '', args: [], writes: node.writes, outcome: null, shell: kind });
-      walk(node.script, node.type === 'group' ? result : null, kind, depth);
-      return;
+  function doPipeline(pipe, result, kind, depth, ignored) {
+    const r = pipe.negated ? null : result;
+    const quiet = ignored || pipe.negated;
+    if (pipe.nodes.length === 1) return doNode(pipe.nodes[0], r, kind, depth, quiet);
+    const good = r === 'ok' || r === 'passed' ? 'ok' : null;
+    const final = pipe.nodes.length - 1;
+    pipe.nodes.slice(0, final).forEach((node) => {
+      apart(() => doNode(node, state.pipefail ? good : null, kind, depth, quiet));
+    });
+    // Bash runs the last part in a copy as well, but zsh does not, so it may count.
+    const before = state;
+    const ways = doNode(pipe.nodes[final], good || (state.pipefail === false ? r : null), kind, depth, quiet);
+    state = either(before, state);
+    return ways;
+  }
+
+  function report(command) {
+    if (!calls.length) found.push(command);
+  }
+
+  /** What calling a function does to the shell. */
+  function doCall(name, kind, depth) {
+    if (calls.includes(name)) return 0; // already being counted
+    if (calls.length >= MAX_DEPTH || replayed > MAX_REPLAYED) {
+      state = { ...state, stopOnError: false, pipefail: null };
+      return ANYTHING;
     }
-    for (const sub of node.inner) walk(sub, null, kind, depth);
-    const cmd = unwrap(node.words);
+    const before = state;
+    calls.push(name);
+    const ways = doNode(state.functions[name], null, kind, depth, true);
+    calls.pop();
+    state = either(before, state);
+    return ways;
+  }
+
+  /** What a trap does when the shell ends or a command fails. */
+  function doTrap(args, kind, depth) {
+    const [handler, ...signals] = args[0] === '--' ? args.slice(1) : args;
+    if (!signals.some((s) => /^(0|(SIG)?EXIT|ERR|DEBUG)$/i.test(s))) return 0;
+    let ways = 0;
+    calls.push('');
+    apart(() => (ways = walk(parse(handler, kind, depth + 1), null, kind, depth + 1, true)));
+    calls.pop();
+    return ways && ways | CHANGES_CODE;
+  }
+
+  function doNode(node, result, kind, depth, ignored) {
+    if (calls.length) replayed++;
+    if (node.type === 'none') return 0;
+    if (node.type === 'define') {
+      state.functions[node.name] = node.body;
+      return 0;
+    }
+    const mine = result === 'passed' ? 'ok' : result;
+    if (node.type !== 'command') {
+      if (node.writes) report({ name: '', args: [], writes: node.writes, outcome: null, shell: kind });
+      if (node.type !== 'subshell') return walk(node.script, node.type === 'group' ? result : null, kind, depth, ignored);
+      apart(() => walk(node.script, mine, kind, depth, ignored));
+      return 0;
+    }
+    for (const sub of node.inner) apart(() => walk(sub, null, kind, depth, true));
+    const own = kind === 'bash' ? lookedUp(node.words) : { args: [] };
+    // "command -v name" only asks where a program is.
+    const asks = own.name === 'command' && /^-[pvV]*[vV]/.test(own.args[0] || '');
+    const cmd = asks ? { name: 'command', args: node.words.slice(1) } : unwrap(node.words);
     if (!cmd) {
-      if (node.writes.length) found.push({ name: '', args: [], writes: node.writes, outcome: result, shell: kind });
-      return;
+      if (node.writes.length) report({ name: '', args: [], writes: node.writes, outcome: mine, shell: kind });
+      return 0;
     }
     const args = cmd.args.map((w) => w.v);
-
-    if (cmd.name === 'set' && kind === 'bash') {
-      args.forEach((a, i) => {
-        if (/^-[a-z]*e/.test(a)) state.stopOnError = true;
-        if (/^-[a-z]*o$/.test(a) && args[i + 1] === 'pipefail') state.pipefail = true;
-        if (/^\+[a-z]*e/.test(a)) state.stopOnError = false;
-        if (/^\+[a-z]*o$/.test(a) && args[i + 1] === 'pipefail') state.pipefail = false;
-      });
+    if (own.direct && state.functions[own.name]) {
+      // The text gave this name to a function, so nothing shows that the program itself was started.
+      report({ name: cmd.name, args, writes: node.writes, outcome: null, shell: kind });
+      return doCall(own.name, kind, depth);
     }
+
+    let ways = 0;
+    if (cmd.name === 'exit' || cmd.name === 'exec') ways = cmd.name === 'exit' ? wayOut(args[0]) : WITH_ANY_CODE;
+    else if (cmd.name === 'return' && !calls.length) ways = wayOut(args[0]);
+    else if (own.name === 'trap' && depth < MAX_DEPTH) ways = doTrap(own.args, kind, depth);
+    else if (own.name === 'set') state = withOptions(state, readOptions(own.args).switched);
+
     let innerText = null;
     let innerKind = kind;
+    let innerState = null;
     if (SHELLS.has(cmd.name)) {
-      const at = args.findIndex((a) => /^-[a-z]*c$/.test(a));
-      if (at !== -1) innerText = args[at + 1];
+      const { switched, rest } = readOptions(args);
+      if (switched.c) innerText = rest[0];
       innerKind = 'bash';
+      innerState = withOptions(fresh(), switched);
     } else if (POWERSHELLS.has(cmd.name)) {
       const at = args.findIndex((a) => /^-c(ommand)?$/i.test(a));
       if (at !== -1) innerText = args.slice(at + 1).join(' ');
       innerKind = 'powershell';
-    } else if (cmd.name === 'eval' && kind === 'bash') innerText = args.join(' ');
+      innerState = fresh();
+    } else if (own.name === 'eval') innerText = own.args.join(' ');
 
     if (innerText !== null && innerText !== undefined && depth < MAX_DEPTH) {
-      const saved = { ...state };
-      if (cmd.name !== 'eval') Object.assign(state, { stopOnError: false, pipefail: false });
-      walk(parse(innerText, innerKind, depth + 1), result, innerKind, depth + 1);
-      Object.assign(state, saved);
+      const inner = parse(innerText, innerKind, depth + 1);
+      if (innerState) {
+        const before = state;
+        state = innerState;
+        walk(inner, mine, innerKind, depth + 1, false);
+        state = before;
+      } else ways |= walk(inner, mine, innerKind, depth + 1, ignored); // eval runs in this same shell
     }
-    found.push({ name: cmd.name, args, writes: node.writes, outcome: result, shell: kind });
+    report({ name: cmd.name, args, writes: node.writes, outcome: mine, shell: kind });
+    return ways;
   }
 
-  walk(parse(text, shell), outcome, shell, 0);
+  walk(parse(text, shell), outcome, shell, 0, false);
   return found;
 }
 
