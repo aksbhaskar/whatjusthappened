@@ -37,9 +37,10 @@ test('the worked example in CONTRIBUTING is a valid, working pack', () => {
 });
 
 test('links between the documents work', () => {
-  for (const name of ['README.md', 'CONTRIBUTING.md', 'SECURITY.md', 'CODE_OF_CONDUCT.md']) {
+  const docs = fs.readdirSync(path.join(ROOT, 'docs')).map((name) => `docs/${name}`);
+  for (const name of ['README.md', 'CONTRIBUTING.md', 'SECURITY.md', 'CODE_OF_CONDUCT.md', ...docs]) {
     for (const [, target] of read(name).matchAll(/\]\((?!https?:)([^)#]+)\)/g)) {
-      assert.ok(fs.existsSync(path.join(ROOT, target)), `${name} links to ${target}`);
+      assert.ok(fs.existsSync(path.join(ROOT, path.dirname(name), target)), `${name} links to ${target}`);
     }
   }
 });
