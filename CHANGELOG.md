@@ -9,6 +9,9 @@
 - The note, the longer explanation and the command line tool now include what helper agents did.
 - Packs can list lines that a program prints before the work is done, under `output.started`. They count only when the command is also known to have worked.
 - The note appears sooner after very long tasks.
+- Publishing a Python package on PyPI, the public website for Python packages, now has its own note.
+- Asking a program for help with `-h`, as in `npm publish -h`, is no longer reported as something that happened.
+- Bash commands are read the way Bash reads them. An apostrophe in a commit message, for example, no longer hides the commands after it.
 
 ## 0.1.1
 
