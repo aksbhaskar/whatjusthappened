@@ -67,12 +67,14 @@ function main(argv) {
     return 1;
   }
 
-  const { readTurn, toolCalls } = require('../src/transcript');
+  const { readTurn } = require('../src/transcript');
+  const { allCalls } = require('../src/helpers');
   const { explain, worthShowing } = require('../src/engine');
   const { loadPacks } = require('../src/packs');
   const { note, report } = require('../src/format');
   try {
-    const items = explain(toolCalls(readTurn(file, Number(values.back))), loadPacks());
+    const back = Number(values.back);
+    const items = explain(allCalls(file, readTurn(file, back), { back }), loadPacks());
     if (values.json) console.log(JSON.stringify(items, null, 2));
     else if (values.note) {
       const text = note(worthShowing(items));

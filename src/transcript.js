@@ -110,7 +110,7 @@ function outcomeOf(block, record, input) {
   const code = /^Exit code (\d+)/.exec(text);
   // Stopped part way (timed out or killed): some of the work may already be done.
   if (code) return /^(124|130|137|143)$/.test(code[1]) || /^Command timed out after/m.test(text) ? null : 'fail';
-  return /timed out|interrupted|aborted/i.test(text.slice(0, 400)) ? null : 'fail';
+  return /timed out|interrupted|aborted|may have run in part/i.test(text.slice(0, 400)) ? null : 'fail';
 }
 
 /** Pair every tool request in a turn with its result. */
@@ -121,6 +121,7 @@ function toolCalls(records) {
     for (const block of blocks(record)) {
       if (record.type === 'assistant' && block.type === 'tool_use' && typeof block.id === 'string') {
         calls.set(block.id, {
+          id: block.id,
           tool: typeof block.name === 'string' ? block.name : '',
           input: block.input && typeof block.input === 'object' ? block.input : {},
           outcome: null,
