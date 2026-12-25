@@ -93,7 +93,7 @@ Add `--help` to see the other options.
 
 | Area | Examples |
 | --- | --- |
-| Git and GitHub | A project made public or deleted, online history overwritten, unsaved edits thrown away, new files deleted, code uploaded |
+| Git and GitHub | A project made public or deleted, a new version published or removed, online history overwritten, a line of work deleted online, stored keys changed, unsaved edits thrown away, new files deleted, code uploaded |
 | Files | A folder, database, backup or project history deleted, files opened to every user, a passwords file changed |
 | npm | A package published, taken down or made public, a new owner, a new access key, a changed default version |
 | PyPI | A Python package published on the public PyPI website |

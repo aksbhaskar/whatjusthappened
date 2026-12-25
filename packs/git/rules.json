@@ -2,7 +2,7 @@
   "$schema": "../../schema/pack.schema.json",
   "id": "git",
   "name": "git and GitHub",
-  "description": "Sending code to GitHub, erasing saved work, and who can see a project",
+  "description": "Sending code to GitHub, publishing versions, erasing saved work, stored keys, and who can see a project",
   "programs": {
     "git": {
       "names": ["git"],
@@ -48,6 +48,65 @@
         "--remove-topic",
         "--squash-merge-commit-message"
       ]
+    },
+    "gh-release": {
+      "names": ["gh"],
+      "valueFlags": [
+        "-R",
+        "--repo",
+        "--discussion-category",
+        "-n",
+        "--notes",
+        "-F",
+        "--notes-file",
+        "--notes-start-tag",
+        "--target",
+        "-t",
+        "--title"
+      ]
+    },
+    "gh-secret": {
+      "names": ["gh"],
+      "valueFlags": [
+        "-R",
+        "--repo",
+        "-a",
+        "--app",
+        "-b",
+        "--body",
+        "-e",
+        "--env",
+        "-f",
+        "--env-file",
+        "-o",
+        "--org",
+        "-r",
+        "--repos",
+        "-v",
+        "--visibility"
+      ]
+    },
+    "gh-api": {
+      "names": ["gh"],
+      "valueFlags": [
+        "--cache",
+        "-F",
+        "--field",
+        "-H",
+        "--header",
+        "--hostname",
+        "--input",
+        "-q",
+        "--jq",
+        "-X",
+        "--method",
+        "-p",
+        "--preview",
+        "-f",
+        "--raw-field",
+        "-t",
+        "--template"
+      ]
     }
   },
   "rules": [
@@ -67,6 +126,37 @@
           "program": "gh",
           "subcommand": ["repo create", "repo new"],
           "flagsAny": ["--public"]
+        },
+        {
+          "type": "command",
+          "program": "gh-api",
+          "subcommand": ["api"],
+          "argsAny": ["repos/*", "/repos/*", "https://*/repos/*"],
+          "argsNone": ["*repos/*/*/*"],
+          "flagsAny": [
+            "-f=private=false",
+            "-F=private=false",
+            "--raw-field=private=false",
+            "--field=private=false",
+            "-fprivate=false",
+            "-Fprivate=false",
+            "-f=visibility=public",
+            "-F=visibility=public",
+            "--raw-field=visibility=public",
+            "--field=visibility=public",
+            "-fvisibility=public",
+            "-Fvisibility=public"
+          ],
+          "flagsNone": [
+            "-h",
+            "--input",
+            "-X=GET",
+            "--method=GET",
+            "-X=HEAD",
+            "--method=HEAD",
+            "-X=DELETE",
+            "--method=DELETE"
+          ]
         }
       ],
       "text": {
@@ -98,6 +188,80 @@
       "docs": "https://docs.github.com/en/repositories/creating-and-managing-repositories/restoring-a-deleted-repository"
     },
     {
+      "id": "github-version-published",
+      "severity": "high",
+      "category": "live",
+      "match": [
+        {
+          "type": "command",
+          "program": "gh-release",
+          "subcommand": ["release create", "release new"],
+          "flagsNone": ["-h", "--draft", "-d"]
+        }
+      ],
+      "output": {
+        "happened": ["https://*/releases/tag/*"],
+        "failed": [
+          "HTTP *(https://*/releases)*",
+          "a release with the same tag name already exists*",
+          "tag * exists locally but has not been pushed to *"
+        ]
+      },
+      "text": {
+        "happened": "A new version of a project was published on GitHub.",
+        "attempted": "Claude tried to publish a new version of a project on GitHub.",
+        "why": "If the project is public, anyone can see this version and download it. People who asked GitHub to tell them about new versions may get a message.",
+        "check": "Open the project on GitHub, then Releases. Read what it says about this version, and check that every file listed is one you meant to share. If something is wrong, ask Claude to correct it or take it down."
+      },
+      "docs": "https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository"
+    },
+    {
+      "id": "github-version-removed",
+      "severity": "high",
+      "category": "irreversible",
+      "match": [
+        {
+          "type": "command",
+          "program": "gh-release",
+          "subcommand": ["release delete"],
+          "flagsNone": ["-h"]
+        }
+      ],
+      "output": {
+        "failed": ["release not found*", "HTTP *(https://*/releases/*)*"]
+      },
+      "text": {
+        "happened": "A version of a project was removed from its Releases page on GitHub, along with any files added to it.",
+        "attempted": "Claude tried to remove a version of a project, and any files added to it, from its Releases page on GitHub.",
+        "why": "If the version was public, people can no longer get those files there, and links to them may stop working. The project itself is not deleted.",
+        "check": "Open the project on GitHub, then Releases, and check that the versions you want people to have are still listed. If one is missing, ask Claude to publish it again. Files that were added to it must be added again from your own copy."
+      },
+      "docs": "https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository"
+    },
+    {
+      "id": "github-keys-changed",
+      "severity": "medium",
+      "category": "secrets",
+      "match": [
+        {
+          "type": "command",
+          "program": "gh-secret",
+          "subcommand": ["secret set", "secret delete", "secret remove"],
+          "flagsNone": ["-h", "--no-store"]
+        }
+      ],
+      "output": {
+        "failed": ["failed to set secret *", "failed to delete secret *", "failed to fetch public key*"]
+      },
+      "text": {
+        "happened": "Passwords or keys stored on GitHub, such as those used by automatic jobs, were changed.",
+        "attempted": "Claude tried to change passwords or keys stored on GitHub, such as those used by automatic jobs.",
+        "why": "Jobs that run by themselves, such as testing your code or updating your site, may stop working if a value is wrong or missing.",
+        "check": "On GitHub open the project, then Settings, then Secrets and variables. Check that the names listed are the ones you expect. If a real key was typed into this conversation, consider replacing it with a new one."
+      },
+      "docs": "https://cli.github.com/manual/gh_secret"
+    },
+    {
       "id": "online-history-overwritten",
       "severity": "critical",
       "category": "irreversible",
@@ -124,12 +288,45 @@
         "failed": ["*[rejected]*", "*[remote rejected]*", "error: failed to push*", "fatal: *"],
         "nothing": ["Everything up-to-date*", "*..* -> *", "*[new branch]* -> *", "*[new tag]* -> *"]
       },
-      "replaces": ["code-uploaded"],
+      "replaces": ["online-work-deleted", "code-uploaded"],
       "text": {
         "happened": "The online history of your code was overwritten.",
         "attempted": "Claude tried to overwrite the online history of your code.",
         "why": "Saved work that existed only online may be lost, including work by other people.",
         "check": "Open the project online and check that recent work is still listed. If something is missing, ask Claude to recover it soon, and ask teammates not to update their copies until you know."
+      },
+      "docs": "https://git-scm.com/docs/git-push"
+    },
+    {
+      "id": "online-work-deleted",
+      "severity": "medium",
+      "category": "data",
+      "match": [
+        {
+          "type": "command",
+          "program": "git",
+          "subcommand": ["push"],
+          "flagsAny": ["--delete", "-d"],
+          "flagsNone": ["--dry-run", "--dry", "-n"]
+        },
+        {
+          "type": "command",
+          "program": "git",
+          "subcommand": ["push"],
+          "argsAny": [":*"],
+          "argsNone": [":"],
+          "flagsNone": ["--dry-run", "--dry", "-n"]
+        }
+      ],
+      "output": {
+        "happened": ["- [deleted]*"],
+        "failed": ["*[rejected]*", "*[remote rejected]*", "error: failed to push*", "fatal: *"]
+      },
+      "text": {
+        "happened": "A separate line of work, or a version label, was deleted from the project's online home, such as GitHub.",
+        "attempted": "Claude tried to delete a separate line of work, or a version label, from the project's online home, such as GitHub.",
+        "why": "This is normal tidying up if the work is already part of the main version. If it is not, work saved only there may be lost, including work by other people.",
+        "check": "Open the project online and check that the work you expect is still there. If something is missing, ask Claude soon whether a copy is left that can be sent back."
       },
       "docs": "https://git-scm.com/docs/git-push"
     },

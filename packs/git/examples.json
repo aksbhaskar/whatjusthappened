@@ -40,6 +40,86 @@
     "exitCode": 1
   },
   {
+    "rule": "github-made-public",
+    "expect": "happened",
+    "why": "Changing private to false in a direct request",
+    "command": "gh api -X PATCH repos/sam/shop -f private=false",
+    "output": "{\"id\":1001,\"name\":\"shop\",\"full_name\":\"sam/shop\",\"private\":false,\"visibility\":\"public\"}",
+    "exitCode": 0
+  },
+  {
+    "rule": "github-made-public",
+    "expect": "happened",
+    "why": "The setting is one of several in the same request",
+    "command": "gh api --method PATCH -H \"Accept: application/vnd.github+json\" /repos/sam/shop -f description=\"Spring menu\" -F private=false -F has_wiki=false",
+    "output": "{\"id\":1001,\"name\":\"shop\",\"full_name\":\"sam/shop\",\"private\":false,\"visibility\":\"public\"}",
+    "exitCode": 0
+  },
+  {
+    "rule": "github-made-public",
+    "expect": "happened",
+    "why": "The other name for the same setting, with the project name kept in a variable",
+    "command": "gh api \"repos/$PROJECT\" -X PATCH --raw-field visibility=public --silent",
+    "output": "",
+    "exitCode": 0
+  },
+  {
+    "rule": "github-made-public",
+    "expect": "nothing",
+    "why": "A direct request that makes a project private",
+    "command": "gh api -X PATCH repos/sam/shop -F private=true",
+    "output": "{\"id\":1001,\"name\":\"shop\",\"full_name\":\"sam/shop\",\"private\":true,\"visibility\":\"private\"}",
+    "exitCode": 0
+  },
+  {
+    "rule": "github-made-public",
+    "expect": "nothing",
+    "why": "A direct request that changes something else",
+    "command": "gh api -X PATCH repos/sam/shop -f description=\"private=false\"",
+    "output": "{\"id\":1001,\"name\":\"shop\",\"full_name\":\"sam/shop\",\"private\":true,\"visibility\":\"private\"}",
+    "exitCode": 0
+  },
+  {
+    "rule": "github-made-public",
+    "expect": "nothing",
+    "why": "A request that only reads",
+    "command": "gh api -X GET repos/sam/shop -f private=false",
+    "output": "{\"id\":1001,\"name\":\"shop\",\"full_name\":\"sam/shop\",\"private\":true,\"visibility\":\"private\"}",
+    "exitCode": 0
+  },
+  {
+    "rule": "github-made-public",
+    "expect": "nothing",
+    "why": "The setting belongs to something other than the project",
+    "command": "gh api -X PATCH repos/sam/shop/hooks/12 -F private=false",
+    "output": "{\"id\":12}",
+    "exitCode": 0
+  },
+  {
+    "rule": "github-made-public",
+    "expect": "nothing",
+    "why": "Asking for help",
+    "command": "gh api -X PATCH repos/sam/shop -F private=false --help",
+    "output": "Makes an authenticated HTTP request to the GitHub API and prints the response.",
+    "exitCode": 0
+  },
+  {
+    "rule": "github-made-public",
+    "expect": "nothing",
+    "why": "The request is only quoted in a message",
+    "command": "git commit -m \"explain gh api -X PATCH repos/sam/shop -f private=false\"",
+    "output": "",
+    "exitCode": 0
+  },
+  {
+    "rule": "github-made-public",
+    "expect": "failed",
+    "why": "GitHub refused a direct request",
+    "command": "gh api -X PATCH repos/sam/shop -F private=false",
+    "output": "{\"message\":\"Not Found\",\"status\":\"404\"}\ngh: Not Found (HTTP 404)",
+    "exitCode": 1
+  },
+  {
     "rule": "github-project-deleted",
     "expect": "happened",
     "why": "Deleting a project",
@@ -62,6 +142,326 @@
     "command": "gh repo delete sam/old-shop --yes",
     "output": "HTTP 403: Must have admin rights to Repository.",
     "exitCode": 1
+  },
+  {
+    "rule": "github-version-published",
+    "expect": "happened",
+    "why": "Publishing a version",
+    "command": "gh release create v1.2.0 --notes \"New menu\"",
+    "output": "https://github.com/sam/shop/releases/tag/v1.2.0",
+    "exitCode": 0
+  },
+  {
+    "rule": "github-version-published",
+    "expect": "happened",
+    "why": "Options with a value come before the version",
+    "command": "gh release create --title \"Spring menu\" -F notes.md --target main v1.2.0 menu.zip",
+    "output": "https://github.com/sam/shop/releases/tag/v1.2.0",
+    "exitCode": 0
+  },
+  {
+    "rule": "github-version-published",
+    "expect": "happened",
+    "why": "The other name for the command, for a named project",
+    "command": "gh release -R sam/shop new v1.2.0 --generate-notes",
+    "output": "https://github.com/sam/shop/releases/tag/v1.2.0",
+    "exitCode": 0
+  },
+  {
+    "rule": "github-version-published",
+    "expect": "happened",
+    "why": "A trial version is still published",
+    "command": "gh release create v1.3.0-beta -p --notes \"Please try this\"",
+    "output": "https://github.com/sam/shop/releases/tag/v1.3.0-beta",
+    "exitCode": 0
+  },
+  {
+    "rule": "github-version-published",
+    "expect": "happened",
+    "why": "The word draft is only part of the text",
+    "command": "gh release create v1.2.0 --title \"--draft\" --notes \"-d\"",
+    "output": "https://github.com/sam/shop/releases/tag/v1.2.0",
+    "exitCode": 0
+  },
+  {
+    "rule": "github-version-published",
+    "expect": "happened",
+    "why": "Draft is switched off",
+    "command": "gh release create v1.2.0 --draft=false --notes \"New menu\"",
+    "output": "https://github.com/sam/shop/releases/tag/v1.2.0",
+    "exitCode": 0
+  },
+  {
+    "rule": "github-version-published",
+    "expect": "happened",
+    "why": "Shortened output still proves it",
+    "command": "gh release create v1.2.0 --generate-notes 2>&1 | tail -1",
+    "output": "https://github.com/sam/shop/releases/tag/v1.2.0",
+    "exitCode": 0
+  },
+  {
+    "rule": "github-version-published",
+    "expect": "attempted",
+    "why": "Nothing shows how it ended",
+    "command": "gh release create v1.2.0 --generate-notes > release.log 2>&1; echo finished",
+    "output": "finished",
+    "exitCode": 0
+  },
+  {
+    "rule": "github-version-published",
+    "expect": "nothing",
+    "why": "A draft is not published",
+    "command": "gh release create v1.2.0 --draft --notes \"New menu\"",
+    "output": "https://github.com/sam/shop/releases/tag/untagged-1a2b3c4d",
+    "exitCode": 0
+  },
+  {
+    "rule": "github-version-published",
+    "expect": "nothing",
+    "why": "A draft, with the short option",
+    "command": "gh release create v1.2.0 -d -t \"Spring menu\" -n \"New menu\"",
+    "output": "https://github.com/sam/shop/releases/tag/untagged-1a2b3c4d",
+    "exitCode": 0
+  },
+  {
+    "rule": "github-version-published",
+    "expect": "nothing",
+    "why": "Asking for help",
+    "command": "gh release create --help",
+    "output": "Create a new GitHub Release for a repository.",
+    "exitCode": 0
+  },
+  {
+    "rule": "github-version-published",
+    "expect": "nothing",
+    "why": "Asking for help, with the short option",
+    "command": "gh release create -h",
+    "output": "Create a new GitHub Release for a repository.",
+    "exitCode": 0
+  },
+  {
+    "rule": "github-version-published",
+    "expect": "nothing",
+    "why": "Only looking at a version",
+    "command": "gh release view v1.2.0",
+    "output": "title:\tSpring menu\ntag:\tv1.2.0\ndraft:\tfalse\nurl:\thttps://github.com/sam/shop/releases/tag/v1.2.0",
+    "exitCode": 0
+  },
+  {
+    "rule": "github-version-published",
+    "expect": "nothing",
+    "why": "Only listing versions",
+    "command": "gh release list",
+    "output": "Spring menu\tLatest\tv1.2.0\t2026-03-01T09:00:00Z",
+    "exitCode": 0
+  },
+  {
+    "rule": "github-version-published",
+    "expect": "nothing",
+    "why": "Adding a file to a version that already exists",
+    "command": "gh release upload v1.2.0 menu.zip",
+    "output": "",
+    "exitCode": 0
+  },
+  {
+    "rule": "github-version-published",
+    "expect": "nothing",
+    "why": "The command is only quoted in a message",
+    "command": "git commit -m \"explain gh release create v1.2.0\"",
+    "output": "",
+    "exitCode": 0
+  },
+  {
+    "rule": "github-version-published",
+    "expect": "failed",
+    "why": "That version already exists",
+    "command": "gh release create v1.2.0 --notes \"New menu\"",
+    "output": "HTTP 422: Validation Failed (https://api.github.com/repos/sam/shop/releases)\nRelease.tag_name already exists",
+    "exitCode": 1
+  },
+  {
+    "rule": "github-version-published",
+    "expect": "failed",
+    "why": "The error is visible although the next command worked",
+    "command": "gh release create v1.2.0 menu.zip; echo finished",
+    "output": "a release with the same tag name already exists: v1.2.0\nfinished",
+    "exitCode": 0
+  },
+  {
+    "rule": "github-version-removed",
+    "expect": "happened",
+    "why": "Removing a version",
+    "command": "gh release delete v1.1.0 --yes",
+    "output": "",
+    "exitCode": 0
+  },
+  {
+    "rule": "github-version-removed",
+    "expect": "happened",
+    "why": "Removing a version and its label",
+    "command": "gh release delete --repo sam/shop v1.1.0 --cleanup-tag -y",
+    "output": "",
+    "exitCode": 0
+  },
+  {
+    "rule": "github-version-removed",
+    "expect": "attempted",
+    "why": "Nothing shows how it ended",
+    "command": "gh release delete v1.1.0 --yes > /dev/null 2>&1; echo finished",
+    "output": "finished",
+    "exitCode": 0
+  },
+  {
+    "rule": "github-version-removed",
+    "expect": "nothing",
+    "why": "Removing one file from a version",
+    "command": "gh release delete-asset v1.1.0 menu.zip --yes",
+    "output": "",
+    "exitCode": 0
+  },
+  {
+    "rule": "github-version-removed",
+    "expect": "nothing",
+    "why": "Changing what a version says",
+    "command": "gh release edit v1.1.0 --notes \"delete\"",
+    "output": "https://github.com/sam/shop/releases/tag/v1.1.0",
+    "exitCode": 0
+  },
+  {
+    "rule": "github-version-removed",
+    "expect": "nothing",
+    "why": "Only looking at a version",
+    "command": "gh release view v1.1.0",
+    "output": "title:\tWinter menu\ntag:\tv1.1.0",
+    "exitCode": 0
+  },
+  {
+    "rule": "github-version-removed",
+    "expect": "nothing",
+    "why": "Asking for help",
+    "command": "gh release delete --help",
+    "output": "Delete a release",
+    "exitCode": 0
+  },
+  {
+    "rule": "github-version-removed",
+    "expect": "nothing",
+    "why": "The command is only quoted in a message",
+    "command": "git commit -m \"explain gh release delete v1.1.0\"",
+    "output": "",
+    "exitCode": 0
+  },
+  {
+    "rule": "github-version-removed",
+    "expect": "failed",
+    "why": "There is no version with that name",
+    "command": "gh release delete v9.9.9 --yes",
+    "output": "release not found",
+    "exitCode": 1
+  },
+  {
+    "rule": "github-version-removed",
+    "expect": "failed",
+    "why": "The error is visible although the next command worked",
+    "command": "gh release delete v9.9.9 --yes; gh release list",
+    "output": "release not found\nSpring menu\tLatest\tv1.2.0\t2026-03-01T09:00:00Z",
+    "exitCode": 0
+  },
+  {
+    "rule": "github-keys-changed",
+    "expect": "happened",
+    "why": "Storing a key",
+    "command": "gh secret set MAIL_KEY --body \"example-value\"",
+    "output": "",
+    "exitCode": 0
+  },
+  {
+    "rule": "github-keys-changed",
+    "expect": "happened",
+    "why": "A key sent in from another command",
+    "command": "echo \"example-value\" | gh secret set MAIL_KEY --repo sam/shop --env live",
+    "output": "",
+    "exitCode": 0
+  },
+  {
+    "rule": "github-keys-changed",
+    "expect": "happened",
+    "why": "Storing every key from a file",
+    "command": "gh secret set -f .env",
+    "output": "",
+    "exitCode": 0
+  },
+  {
+    "rule": "github-keys-changed",
+    "expect": "happened",
+    "why": "Removing a key",
+    "command": "gh secret delete MAIL_KEY",
+    "output": "",
+    "exitCode": 0
+  },
+  {
+    "rule": "github-keys-changed",
+    "expect": "happened",
+    "why": "The other name for removing a key",
+    "command": "gh secret remove MAIL_KEY --app dependabot",
+    "output": "",
+    "exitCode": 0
+  },
+  {
+    "rule": "github-keys-changed",
+    "expect": "attempted",
+    "why": "Nothing shows how it ended",
+    "command": "gh secret set MAIL_KEY < key.txt 2>/dev/null; echo finished",
+    "output": "finished",
+    "exitCode": 0
+  },
+  {
+    "rule": "github-keys-changed",
+    "expect": "nothing",
+    "why": "Only listing the names of keys",
+    "command": "gh secret list",
+    "output": "MAIL_KEY\t2026-03-01T09:00:00Z",
+    "exitCode": 0
+  },
+  {
+    "rule": "github-keys-changed",
+    "expect": "nothing",
+    "why": "The scrambled key is printed and not stored",
+    "command": "gh secret set MAIL_KEY --no-store --body \"example-value\"",
+    "output": "c2NyYW1ibGVk",
+    "exitCode": 0
+  },
+  {
+    "rule": "github-keys-changed",
+    "expect": "nothing",
+    "why": "Asking for help",
+    "command": "gh secret set --help",
+    "output": "Set a value for a secret on one of the following levels:",
+    "exitCode": 0
+  },
+  {
+    "rule": "github-keys-changed",
+    "expect": "nothing",
+    "why": "The command is only quoted in a message",
+    "command": "git commit -m \"explain gh secret set MAIL_KEY\"",
+    "output": "",
+    "exitCode": 0
+  },
+  {
+    "rule": "github-keys-changed",
+    "expect": "failed",
+    "why": "GitHub refused to store the key",
+    "command": "gh secret set MAIL_KEY --body \"example-value\"",
+    "output": "failed to set secret \"MAIL_KEY\": HTTP 403: Resource not accessible by personal access token (https://api.github.com/repos/sam/shop/actions/secrets/MAIL_KEY)",
+    "exitCode": 1
+  },
+  {
+    "rule": "github-keys-changed",
+    "expect": "failed",
+    "why": "There is no key with that name",
+    "command": "gh secret delete OLD_KEY; echo finished",
+    "output": "failed to delete secret OLD_KEY: HTTP 404: Not Found (https://api.github.com/repos/sam/shop/actions/secrets/OLD_KEY)\nfinished",
+    "exitCode": 0
   },
   {
     "rule": "online-history-overwritten",
@@ -118,6 +518,158 @@
     "command": "git push --force-with-lease origin main",
     "output": "To github.com:sam/shop.git\n ! [rejected]        main -> main (stale info)\nerror: failed to push some refs",
     "exitCode": 1
+  },
+  {
+    "rule": "online-history-overwritten",
+    "expect": "happened",
+    "why": "Overwriting one line of work while deleting another",
+    "command": "git push --force origin main :old-menu",
+    "output": "To github.com:sam/shop.git\n + 1a2b3c4...9f8e7d6 main -> main (forced update)\n - [deleted]         old-menu",
+    "exitCode": 0
+  },
+  {
+    "rule": "online-work-deleted",
+    "expect": "happened",
+    "why": "Deleting a line of work",
+    "command": "git push origin --delete old-menu",
+    "output": "To github.com:sam/shop.git\n - [deleted]         old-menu",
+    "exitCode": 0
+  },
+  {
+    "rule": "online-work-deleted",
+    "expect": "happened",
+    "why": "The short option, with two names",
+    "command": "git push -d origin old-menu older-menu",
+    "output": "To github.com:sam/shop.git\n - [deleted]         old-menu\n - [deleted]         older-menu",
+    "exitCode": 0
+  },
+  {
+    "rule": "online-work-deleted",
+    "expect": "happened",
+    "why": "Nothing before the colon also deletes",
+    "command": "git push origin :old-menu",
+    "output": "To github.com:sam/shop.git\n - [deleted]         old-menu",
+    "exitCode": 0
+  },
+  {
+    "rule": "online-work-deleted",
+    "expect": "happened",
+    "why": "Quiet, but the command worked",
+    "command": "git push -q origin --delete old-menu",
+    "output": "",
+    "exitCode": 0
+  },
+  {
+    "rule": "online-work-deleted",
+    "expect": "happened",
+    "why": "Shortened output still proves it",
+    "command": "git push origin --delete old-menu 2>&1 | tail -1",
+    "output": " - [deleted]         old-menu",
+    "exitCode": 0
+  },
+  {
+    "rule": "online-work-deleted",
+    "expect": "happened",
+    "why": "Deleting one line of work and sending another",
+    "command": "git push origin main :old-menu",
+    "output": "To github.com:sam/shop.git\n   1a2b3c4..9f8e7d6  main -> main\n - [deleted]         old-menu",
+    "exitCode": 0
+  },
+  {
+    "rule": "online-work-deleted",
+    "expect": "attempted",
+    "why": "Nothing shows how it ended",
+    "command": "git push origin --delete old-menu > push.log 2>&1; echo finished",
+    "output": "finished",
+    "exitCode": 0
+  },
+  {
+    "rule": "online-work-deleted",
+    "expect": "nothing",
+    "why": "A normal upload",
+    "command": "git push origin main",
+    "output": "To github.com:sam/shop.git\n   1a2b3c4..9f8e7d6  main -> main",
+    "exitCode": 0
+  },
+  {
+    "rule": "online-work-deleted",
+    "expect": "nothing",
+    "why": "A name on both sides of the colon is an upload",
+    "command": "git push origin main:main",
+    "output": "To github.com:sam/shop.git\n   1a2b3c4..9f8e7d6  main -> main",
+    "exitCode": 0
+  },
+  {
+    "rule": "online-work-deleted",
+    "expect": "nothing",
+    "why": "Sending work under a new name",
+    "command": "git push origin HEAD:feature",
+    "output": "To github.com:sam/shop.git\n * [new branch]      HEAD -> feature",
+    "exitCode": 0
+  },
+  {
+    "rule": "online-work-deleted",
+    "expect": "nothing",
+    "why": "A colon on its own sends work and deletes nothing",
+    "command": "git push origin :",
+    "output": "To github.com:sam/shop.git\n   1a2b3c4..9f8e7d6  main -> main",
+    "exitCode": 0
+  },
+  {
+    "rule": "online-work-deleted",
+    "expect": "nothing",
+    "why": "A practice run",
+    "command": "git push --dry-run origin --delete old-menu",
+    "output": "To github.com:sam/shop.git\n - [deleted]         old-menu",
+    "exitCode": 0
+  },
+  {
+    "rule": "online-work-deleted",
+    "expect": "nothing",
+    "why": "A practice run, with the short option and a colon",
+    "command": "git push -n origin :old-menu",
+    "output": "To github.com:sam/shop.git\n - [deleted]         old-menu",
+    "exitCode": 0
+  },
+  {
+    "rule": "online-work-deleted",
+    "expect": "nothing",
+    "why": "Asking for help",
+    "command": "git push --delete --help",
+    "output": "GIT-PUSH(1)",
+    "exitCode": 0
+  },
+  {
+    "rule": "online-work-deleted",
+    "expect": "nothing",
+    "why": "The same command also overwrote history, so only that more serious note is given",
+    "command": "git push --force origin main :old-menu",
+    "output": "To github.com:sam/shop.git\n + 1a2b3c4...9f8e7d6 main -> main (forced update)\n - [deleted]         old-menu",
+    "exitCode": 0
+  },
+  {
+    "rule": "online-work-deleted",
+    "expect": "nothing",
+    "why": "The command is only quoted in a message",
+    "command": "git commit -m \"explain git push origin --delete old-menu\"",
+    "output": "",
+    "exitCode": 0
+  },
+  {
+    "rule": "online-work-deleted",
+    "expect": "failed",
+    "why": "There is no line of work with that name",
+    "command": "git push origin --delete old-menu",
+    "output": "error: unable to delete 'old-menu': remote ref does not exist\nerror: failed to push some refs to 'github.com:sam/shop.git'",
+    "exitCode": 1
+  },
+  {
+    "rule": "online-work-deleted",
+    "expect": "failed",
+    "why": "Deleting is not allowed there",
+    "command": "git push origin :old-menu; echo finished",
+    "output": "To github.com:sam/shop.git\n ! [remote rejected] old-menu (deletion prohibited)\nerror: failed to push some refs to 'github.com:sam/shop.git'\nfinished",
+    "exitCode": 0
   },
   {
     "rule": "unsaved-edits-discarded",
@@ -205,6 +757,30 @@
     "why": "Shortened output still proves it",
     "command": "git push 2>&1 | tail -2",
     "output": "To github.com:sam/shop.git\n   1a2b3c4..9f8e7d6  main -> main",
+    "exitCode": 0
+  },
+  {
+    "rule": "code-uploaded",
+    "expect": "happened",
+    "why": "The same name on both sides of the colon",
+    "command": "git push origin main:main",
+    "output": "To github.com:sam/shop.git\n   1a2b3c4..9f8e7d6  main -> main",
+    "exitCode": 0
+  },
+  {
+    "rule": "code-uploaded",
+    "expect": "happened",
+    "why": "Sending work under a new name",
+    "command": "git push origin HEAD:feature",
+    "output": "To github.com:sam/shop.git\n * [new branch]      HEAD -> feature",
+    "exitCode": 0
+  },
+  {
+    "rule": "code-uploaded",
+    "expect": "nothing",
+    "why": "Deleting a line of work sends nothing",
+    "command": "git push origin --delete old-menu",
+    "output": "To github.com:sam/shop.git\n - [deleted]         old-menu",
     "exitCode": 0
   },
   {
