@@ -97,6 +97,14 @@
   },
   {
     "rule": "online-history-overwritten",
+    "expect": "nothing",
+    "why": "Git accepts --dry as a short form of --dry-run",
+    "command": "git push --force --dry origin main",
+    "output": "To github.com:sam/shop.git\n + 1a2b3c4...9f8e7d6 main -> main (forced update)",
+    "exitCode": 0
+  },
+  {
+    "rule": "online-history-overwritten",
     "expect": "attempted",
     "why": "Nothing shows how it ended",
     "command": "git push --force origin main > push.log 2>&1",
@@ -161,11 +169,27 @@
   },
   {
     "rule": "untracked-files-deleted",
+    "expect": "nothing",
+    "why": "The short form of a practice run, which prints nothing here",
+    "command": "git clean -fdq --dry",
+    "output": "",
+    "exitCode": 0
+  },
+  {
+    "rule": "untracked-files-deleted",
     "expect": "failed",
     "why": "Not a git project",
     "command": "git clean -fd",
     "output": "fatal: not a git repository",
     "exitCode": 128
+  },
+  {
+    "rule": "code-uploaded",
+    "expect": "nothing",
+    "why": "The short form of a practice run, which prints the same lines as a real upload",
+    "command": "git push --dry origin main",
+    "output": "To github.com:sam/shop.git\n   1a2b3c4..9f8e7d6  main -> main",
+    "exitCode": 0
   },
   {
     "rule": "code-uploaded",
