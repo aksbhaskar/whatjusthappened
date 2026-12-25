@@ -68,11 +68,15 @@ function save(records, dir = tempDir()) {
   return file;
 }
 
-/** Run the hook the way Claude Code does: as its own process, with JSON on standard input. */
+/**
+ * Run the hook the way Claude Code does: as its own process, with JSON on standard input.
+ * NODE_USE_ENV_PROXY is left out because some versions of Node print a warning of their
+ * own when it is set, and the tests check that the hook prints nothing unexpected.
+ */
 function runHook(input, { env = {}, hook = HOOK, cwd } = {}) {
   const result = spawnSync(process.execPath, [hook], {
     input: typeof input === 'string' ? input : JSON.stringify(input),
-    encoding: 'utf8', cwd, env: { ...process.env, WHATJUSTHAPPENED_DEBUG: '', ...env },
+    encoding: 'utf8', cwd, env: { ...process.env, NODE_USE_ENV_PROXY: undefined, WHATJUSTHAPPENED_DEBUG: '', ...env },
   });
   return { ...result, message: result.stdout ? JSON.parse(result.stdout).systemMessage : '' };
 }
