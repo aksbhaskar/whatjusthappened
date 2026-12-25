@@ -4,6 +4,7 @@
 
 - `supabase db push` no longer gives a note when there was nothing to change. With older versions of the Supabase program, the note said that the structure of the online database had changed.
 - When it is not clear how `supabase db push` ended, the note now says so instead of saying that the change was made.
+- The note, the longer explanation and the command line tool now include what helper agents did.
 - Packs can list lines that a program prints before the work is done, under `output.started`. They count only when the command is also known to have worked.
 
 ## 0.1.1

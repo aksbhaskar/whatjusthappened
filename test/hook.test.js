@@ -87,11 +87,6 @@ describe('the hook as a real process', () => {
     silent(runHook(stopInput(file, { stop_hook_active: true })));
   });
 
-  test('helper agents inside the same file are ignored', () => {
-    const inner = bash('vercel --prod').map((r) => ({ ...r, isSidechain: true }));
-    silent(runHook(stopInput(save([person('Go'), inner, says('All done.')]))));
-  });
-
   test('commands in the transcript are never run', () => {
     const dir = tempDir();
     const target = path.join(dir, 'created.txt');

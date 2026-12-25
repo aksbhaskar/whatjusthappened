@@ -54,6 +54,20 @@ function save(records, dir = tempDir()) {
   return file;
 }
 
+/** Give records a time, in seconds after a made-up start. */
+const at = (seconds, records) =>
+  [records].flat().map((r) => ({ ...r, timestamp: new Date(Date.UTC(2025, 0, 1) + seconds * 1000).toISOString() }));
+
+/** Save what a helper agent did in its own record, next to the session, the way Claude Code does. */
+function saveHelper(session, name, records, folder = '') {
+  const dir = path.join(session.replace(/\.jsonl$/, ''), 'subagents', folder);
+  fs.mkdirSync(dir, { recursive: true });
+  const file = path.join(dir, `agent-${name}.jsonl`);
+  const mine = records.flat().map((r) => (typeof r === 'string' ? r : JSON.stringify({ ...r, isSidechain: true, agentId: name })));
+  fs.writeFileSync(file, mine.join('\n') + '\n');
+  return file;
+}
+
 /** Run the hook the way Claude Code does: as its own process, with JSON on standard input. */
 function runHook(input, { env = {}, hook = HOOK, cwd } = {}) {
   const result = spawnSync(process.execPath, [hook], {
@@ -68,4 +82,4 @@ const stopInput = (file, extra = {}) => ({
   stop_hook_active: false, last_assistant_message: 'All done.', ...extra,
 });
 
-module.exports = { ROOT, HOOK, CLI, person, says, use, bash, tempDir, save, runHook, stopInput };
+module.exports = { ROOT, HOOK, CLI, person, says, use, bash, at, tempDir, save, saveHelper, runHook, stopInput };

@@ -13,7 +13,9 @@ The user may not read code. Explain the task before this request, not this reque
    node "${CLAUDE_PLUGIN_ROOT}/cli/whatjusthappened.js" --session "${CLAUDE_SESSION_ID}" --back 1
    ```
 
-   If the user means an earlier task, use a larger number after `--back`. If the
+   If the user means an earlier task, use a larger number after `--back`. A helper
+   agent that finishes in the background counts as a task of its own, so if the report
+   finds nothing but the user saw a note, try 2, 3 and so on up to 5. If the
    command fails, say so and explain only from what you know in this conversation.
 
 2. Explain the result, most serious first. For each item say what happened, why it

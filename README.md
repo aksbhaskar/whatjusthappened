@@ -77,7 +77,7 @@ To switch it off for a while, use `disable` in place of `uninstall`, and `enable
 
 ## Using it
 
-There is nothing to do. When a task ends and something important happened, a note appears with up to five items, most serious first.
+There is nothing to do. When a task ends and something important happened, a note appears with up to five items, most serious first. That includes what was done by helper agents, the extra Claudes that Claude can start to share out the work.
 
 For a longer explanation, ask Claude "what just happened?" or type `/whatjusthappened:explain`.
 
@@ -108,7 +108,9 @@ The exact rules are in the [packs](packs) folder, each with a link to official d
 
 - It knows only the services and commands listed in its packs.
 - It reads the commands Claude ran. It does not look inside scripts, so `npm run deploy` or `./release.sh` can do anything without a note.
-- It does not see commands run on another computer, inside a container, or by helper agents that Claude starts.
+- It does not see commands run on another computer or inside a container.
+- It can be late with news from a helper agent. A helper may still be working when a task ends, and what it does after that is in the note for the next task. If you close Claude Code before then, there is no note about it.
+- It spends about 3 seconds at most on the records of helper agents, and reads up to 64 MB of them for one task. When there is more, it reads only the last part of the longer ones, so it can miss something a helper did early on.
 - It does not see what you do yourself in a website or another terminal.
 - It does not read database commands, so it cannot tell you which tables or columns were changed.
 - It cannot tell how something ended if it was left running in the background, or if its result was hidden. Serious actions like that are marked "NOT CONFIRMED". Less serious ones are left out of the note and appear only in the longer explanation.
@@ -121,7 +123,7 @@ It does not check whether your tests pass, and it is not a security scanner.
 ## Privacy
 
 - The plugin runs on your computer and uses no network, no tracking and no outside service.
-- It reads the session file that Claude Code already keeps on your computer. It treats that text as plain information and never runs it.
+- It reads the session file that Claude Code already keeps on your computer, and the files next to it about helper agents. It treats that text as plain information and never runs it.
 - It does not show the values of passwords or keys. Names of files and projects are hidden when they look as if they might be private.
 - It saves nothing, unless you switch on the debug log.
 - The note is shown to you by Claude Code. `/whatjusthappened:explain` is different: it is a normal request to Claude, so the longer explanation becomes part of your conversation.
