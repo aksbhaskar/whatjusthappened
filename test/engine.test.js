@@ -269,5 +269,11 @@ describe('speed and odd input', () => {
   quick('strange tool requests', () => {
     assert.deepEqual(run(use('Bash', {}), use('Bash', { command: 5 }), use('Write', { file_path: {} }), use('__proto__', {}), use('constructor', { command: 'x' })), []);
   });
+  test('output is looked at only when a rule matches the command', () => {
+    let looked = 0;
+    const call = (command) => ({ tool: 'Bash', input: { command }, outcome: 'ok', get output() { return looked++, pushed; } });
+    assert.deepEqual([explain([call('ls'), call('cat a && npm test')], packs), looked], [[], 0]);
+    assert.deepEqual([statuses(explain([call('git push')], packs)), looked], [['git/code-uploaded:happened'], 1]);
+  });
   quick('huge output', () => assert.deepEqual(one('git push | cat', { output: 'x\n'.repeat(500000) }), ['git/code-uploaded:attempted']));
 });
