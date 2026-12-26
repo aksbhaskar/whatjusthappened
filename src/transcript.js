@@ -2,7 +2,9 @@
 
 const fs = require('fs');
 
-const STEPS = [2, 16, 64].map((mb) => mb * 1024 * 1024);
+// Short tasks often fit in a few pages at the end of a much longer session.
+const MB = 1024 * 1024;
+const STEPS = [16 * 1024, 2 * MB, 16 * MB, 64 * MB];
 const NEWLINE = 10;
 
 /** Parse the lines between two positions. Lines that are not valid records are skipped. */
