@@ -95,7 +95,7 @@ Add `--help` to see the other options.
 | --- | --- |
 | Git and GitHub | A project made public or deleted, a new version published or removed, online history overwritten, a line of work deleted online, stored keys changed, unsaved edits thrown away, new files deleted, code uploaded |
 | Files | A folder, database, backup or project history deleted, files opened to every user, a passwords file changed |
-| npm | A package published, taken down or made public, a new owner, a new access key, a changed default version |
+| npm | A package published (also with pnpm, Yarn or Bun), taken down or made public, a new owner, a new access key, a changed default version |
 | PyPI | A Python package published on the public PyPI website |
 | Vercel | The live site updated or switched, a project deleted, something bought, private settings changed, a test copy put online |
 | Supabase | A project deleted, an online database erased or changed, a function open to anyone, stored keys changed, a function put online |
