@@ -477,6 +477,36 @@ function arrange(tokens, shell) {
 /* ---------- working out what the exit code proves ---------- */
 
 // Programs that start another program. The list holds options that take a value.
+// https://docs.astral.sh/uv/reference/cli/#uv-run
+// https://docs.astral.sh/uv/reference/cli/#uv-tool-run
+const UV_VALUE_FLAGS = [
+  '-w', '--with', '--with-editable', '--with-requirements', '--env-file', '--python-platform',
+  '--index', '--default-index', '-i', '--index-url', '--extra-index-url', '-f', '--find-links',
+  '--index-strategy', '--keyring-provider', '-P', '--upgrade-package', '--upgrade-group',
+  '--resolution', '--prerelease', '--prerelease-package', '--fork-strategy', '--exclude-newer',
+  '--exclude-newer-package', '--no-sources-package', '--reinstall-package', '--link-mode',
+  '-C', '--config-setting', '--config-settings-package', '--no-build-isolation-package',
+  '--no-build-package', '--no-binary-package', '--cache-dir', '--refresh-package', '-p', '--python',
+  '--color', '--allow-insecure-host', '--trusted-host', '--directory', '--project', '--config-file',
+  '--tls-ca-store', '--python-preference', '--preview-features',
+];
+const UV_RUN_FLAGS = [...UV_VALUE_FLAGS, '--extra', '--no-extra', '--group', '--no-group',
+  '--only-group', '--no-editable-package', '--package'];
+const UVX_FLAGS = [...UV_VALUE_FLAGS, '--from', '-c', '--constraints', '--constraint', '-b', '--build-constraints',
+  '--build-constraint', '--overrides', '--override', '--torch-backend'];
+// https://pipx.pypa.io/stable/reference/cli.html#pipx-run
+const PIPX_RUN_FLAGS = [
+  '--with', '--spec', '--python', '--fetch-python',
+  '--index-url', '-i', '--pip-args', '--cooldown', '--backend',
+];
+const RUNNER_STOP_FLAGS = {
+  uv: ['-m', '--module', '-s', '--script', '--gui-script'],
+  uvx: [],
+  pipx: ['--path', '--python-args'],
+};
+const RUNNER_HELP_FLAGS = ['-h', '--help', '-V', '--version'];
+const RUNNER_VALUE_FLAGS = { uv: UV_RUN_FLAGS, pipx: PIPX_RUN_FLAGS };
+
 const WRAPPERS = {
   sudo: ['-u', '-g', '-h', '-p', '-C', '-T', '-U', '-D', '-R', '--user', '--group'],
   env: ['-u', '--unset', '-C', '--chdir'],
@@ -490,8 +520,9 @@ const WRAPPERS = {
   npx: ['-p', '--package', '-w', '--workspace'],
   pnpx: ['--package'],
   bunx: [],
+  uvx: UVX_FLAGS,
 };
-const RUNNERS = { npm: ['exec', 'x'], pnpm: ['dlx', 'exec'], yarn: ['dlx', 'exec'], bun: ['x'] };
+const RUNNERS = { npm: ['exec', 'x'], pnpm: ['dlx', 'exec'], yarn: ['dlx', 'exec'], bun: ['x'], uv: ['run'], pipx: ['run'] };
 const SHELLS = new Set(['bash', 'sh', 'zsh', 'dash', 'ksh']);
 const POWERSHELLS = new Set(['powershell', 'pwsh']);
 
@@ -508,12 +539,16 @@ function unwrap(words) {
   for (let guard = 0; guard < 10; guard++) {
     while (rest.length && /^[A-Za-z_][A-Za-z0-9_]*\+?=/.test(rest[0].v)) rest = rest.slice(1);
     if (!rest.length) return null;
-    const name = programName(rest[0].v);
+    let name = programName(rest[0].v);
     let valued;
     let from = 1;
-    if (Object.prototype.hasOwnProperty.call(WRAPPERS, name)) valued = WRAPPERS[name];
+    if (name === 'uv' && rest[1]?.v === 'tool' && rest[2]?.v === 'run') {
+      name = 'uvx';
+      valued = UVX_FLAGS;
+      from = 3;
+    } else if (Object.prototype.hasOwnProperty.call(WRAPPERS, name)) valued = WRAPPERS[name];
     else if (Object.prototype.hasOwnProperty.call(RUNNERS, name) && rest[1] && RUNNERS[name].includes(rest[1].v)) {
-      valued = WRAPPERS.npx;
+      valued = RUNNER_VALUE_FLAGS[name] || WRAPPERS.npx;
       from = 2;
     } else return { name, args: rest.slice(1) };
 
@@ -523,11 +558,28 @@ function unwrap(words) {
         i++;
         break;
       }
-      i += valued.includes(rest[i].v) ? 2 : 1;
+      if (Object.prototype.hasOwnProperty.call(RUNNER_STOP_FLAGS, name)) {
+        const option = rest[i].v;
+        const equal = option.indexOf('=');
+        const flag = equal === -1 ? option : option.slice(0, equal);
+        if (RUNNER_HELP_FLAGS.includes(flag) || RUNNER_STOP_FLAGS[name].includes(flag)) {
+          // These modes do not establish that the next word is an executable.
+          return { name, args: rest.slice(1) };
+        }
+        i += valued.includes(flag) && equal === -1 ? 2 : 1;
+      } else {
+        i += valued.includes(rest[i].v) ? 2 : 1;
+      }
     }
     if (name === 'timeout') i++;
     if (i >= rest.length) return null;
     rest = rest.slice(i);
+    if (name === 'uvx' || (name === 'pipx' && from === 2)) {
+      // Both accept a requirement in place of a plain app name. Strip its
+      // version/extras before the next iteration can mistake it for NAME=value.
+      const requirement = /^([a-zA-Z0-9][a-zA-Z0-9_.-]*)(?:\[[a-zA-Z0-9_,. -]+\])?(?:(?:===|==|~=|!=|<=|>=|<|>).+)?$/.exec(rest[0].v);
+      if (requirement) rest[0] = { ...rest[0], v: requirement[1] };
+    }
   }
   return null;
 }

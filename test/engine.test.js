@@ -53,6 +53,76 @@ describe('what counts as running a command', () => {
   }
 });
 
+describe('Python program runners', () => {
+  const wrapped = [
+    'uvx vercel --prod',
+    'uv tool run vercel --prod',
+    'uvx vercel==6.1.0 --prod',
+    "uvx 'vercel[extra]>=6' --prod",
+    'uv tool run vercel==6.1.0 --prod',
+    "uv tool run 'vercel[extra]>=6' --prod",
+    'uv tool run --from=vercel vercel --prod',
+    'uv run --dev vercel --prod',
+    'uv run --native-tls vercel --prod',
+    'uvx --constraint file.txt --override file.txt vercel --prod',
+    'uv run --python-preference managed --preview-features python-install-default vercel --prod',
+    'pipx run vercel==6.1.0 --prod',
+    "pipx run 'vercel>=6' --prod",
+    "pipx run 'vercel[extra]==6.1.0' --prod",
+    'uvx --from vercel vercel --prod',
+    'uvx vercel@6.1.0 --prod',
+    'uvx --from=vercel --with helper vercel --prod',
+    'uv run vercel --prod',
+    'uv run --with vercel --no-sync vercel --prod',
+    'uv run -w vercel -- vercel --prod',
+    'uv run --python 3.12 --with=helper vercel --prod',
+    'pipx run vercel --prod',
+    'pipx run --spec vercel vercel --prod',
+    'pipx run --python 3.12 --pip-args "--pre" --spec=vercel vercel --prod',
+    'pipx run --no-cache vercel --prod',
+  ];
+  for (const command of wrapped) test(command + ' reaches the inner program', () => {
+    assert.deepEqual(one(command), ['vercel/live-site-updated:happened']);
+  });
+
+  test('uv run retains the Python module invocation for its pack to match', () => {
+    assert.deepEqual(readCommands('uv run --with twine python -m twine upload dist/*', 'ok'), [
+      { name: 'python', args: ['-m', 'twine', 'upload', 'dist/*'], writes: [], outcome: 'ok', shell: 'bash' },
+    ]);
+    assert.equal(readCommands('uvx --from twine twine upload dist/*', 'ok')[0].name, 'twine');
+  });
+  test('other uv and pipx subcommands remain outer commands', () => {
+    for (const command of ['uv publish dist/*', 'uv sync', 'uv tool install vercel', 'pipx install vercel', 'npm exec --package vercel vercel --prod']) {
+      assert.equal(readCommands(command, 'ok')[0].name, command.startsWith('npm') ? 'vercel' : command.split(' ')[0]);
+    }
+  });
+  test('runner options, help and explicit script modes are not mistaken for execution', () => {
+    for (const command of [
+      'uvx --from vercel pytest --prod', 'uv run --with vercel pytest --prod',
+      'pipx run --spec vercel pytest --prod', 'uvx --help vercel --prod',
+      'uv run --help vercel --prod', 'pipx run --help vercel --prod',
+      'uv run --script vercel --prod', 'uv run --module vercel --prod', 'pipx run --path vercel --prod',
+      'pipx run --python-args "-c pass" vercel --prod',
+      'uvx vercel --prod --help', 'uv run pytest', 'uvx ruff check',
+      'echo "uvx vercel --prod"',
+      'uv tool run --help vercel --prod',
+      'pipx run pytest==8.3.0 vercel --prod',
+      'uvx pytest==8.3.0 vercel --prod',
+      'uv tool run pytest==8.3.0 vercel --prod',
+      "uvx 'pytest[extra]>=8' vercel --prod",
+      "uv tool run 'pytest[extra]>=8' vercel --prod",
+      "pipx run 'pytest>=8' vercel --prod",
+      "pipx run 'pytest[extra]==8.3.0' vercel --prod",
+      'uv run -m vercel --prod', 'uv run -s vercel --prod',
+      'uv run --gui-script vercel --prod', 'uvx --version vercel --prod',
+    ]) assert.deepEqual(one(command), [], command);
+  });
+  test('wrapper recognition does not infer success from a failed or unproved invocation', () => {
+    assert.deepEqual(one('uvx vercel --prod', { exitCode: 1 }), ['vercel/live-site-updated:failed']);
+    assert.deepEqual(one('uv run vercel --prod; ls'), ['vercel/live-site-updated:attempted']);
+  });
+});
+
 describe('several commands chained together', () => {
   const rm = (command, options) => one(command, options).find((s) => s.startsWith('files/folder-deleted'));
   test('all joined by && and all worked', () => assert.match(rm('npm test && rm -rf a && ls'), /happened/));
