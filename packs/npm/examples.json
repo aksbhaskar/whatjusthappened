@@ -73,6 +73,14 @@
   },
   {
     "rule": "package-published",
+    "expect": "happened",
+    "why": "Publishing every new workspace package with newer pnpm",
+    "command": "pnpm -r publish",
+    "output": "✅ Published package tiny-shop@1.0.0",
+    "exitCode": 0
+  },
+  {
+    "rule": "package-published",
     "expect": "nothing",
     "why": "A pnpm practice run",
     "command": "pnpm publish --dry-run",
@@ -129,6 +137,14 @@
   },
   {
     "rule": "package-published",
+    "expect": "nothing",
+    "why": "Yarn skips a version the registry already knows",
+    "command": "yarn npm publish --tolerate-republish",
+    "output": "Registry already knows about version 1.0.0; skipping.",
+    "exitCode": 0
+  },
+  {
+    "rule": "package-published",
     "expect": "failed",
     "why": "Newer Yarn refused",
     "command": "yarn npm publish",
@@ -158,6 +174,14 @@
     "command": "yarn publish --new-version 1.0.0",
     "output": "error 403 Forbidden",
     "exitCode": 1
+  },
+  {
+    "rule": "package-published",
+    "expect": "nothing",
+    "why": "Newer Yarn runs a project script called publish",
+    "command": "yarn publish",
+    "output": "done",
+    "exitCode": 0
   },
   {
     "rule": "package-published",
@@ -254,6 +278,14 @@
     "command": "pnpm unpublish tiny-shop --force",
     "output": "ERR_PNPM_UNPUBLISH_FORBIDDEN",
     "exitCode": 1
+  },
+  {
+    "rule": "package-removed",
+    "expect": "nothing",
+    "why": "A pnpm practice run at taking a package down",
+    "command": "pnpm unpublish tiny-shop@1.0.0 --dry-run",
+    "output": "- tiny-shop@1.0.0",
+    "exitCode": 0
   },
   {
     "rule": "package-made-public",
