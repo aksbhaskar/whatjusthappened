@@ -235,6 +235,57 @@ describe('several commands chained together', () => {
     const items = one('git push && npm publish && vercel --prod', { output: `${pushed}\n+ shop@1.0.0` });
     assert.deepEqual(items, ['npm/package-published:happened', 'vercel/live-site-updated:happened', 'git/code-uploaded:happened']);
   });
+  describe('lines from a stored file are not proof', () => {
+    const publish = (command) => one(command, { output: 'npm error network\n+ my-lib@1.1.0' }).join();
+    const doubtful = [
+      'npm publish || tail -3 old-publish.log',
+      'npm publish; tail -n 3 old-publish.log',
+      'npm publish; tail -n3 -- old-publish.log',
+      'npm publish; head -20 old-publish.log',
+      'npm publish; grep my-lib old-publish.log',
+      'npm publish; grep -A 2 -e my-lib old-publish.log',
+      'npm publish; grep -rh my-lib',
+      "npm publish; sed -n '1,5p' old-publish.log",
+      "npm publish; awk -F: '/my-lib/ {print $1}' old-publish.log",
+      'npm publish >> publish.log 2>&1; tail publish.log',
+      'npm publish &>> publish.log; tail publish.log',
+      'npm publish 2>&1 | tee -a publish.log; tail publish.log',
+      'npm publish > publish.log 2>&1; tail publish.log old-publish.log',
+      'tail -3 publish.log; npm publish > publish.log 2>&1; ls',
+      'tail -3 publish.log && npm publish > publish.log 2>&1; ls',
+    ];
+    for (const command of doubtful) test(command, () => assert.equal(publish(command), 'npm/package-published:attempted'));
+    const proof = [
+      'npm publish 2>&1 | tail -5',
+      'npm publish 2>&1 | tail -n 5; ls',
+      'npm publish 2>&1 | tail +2; ls',
+      "npm publish 2>&1 | grep -v -e notice -; ls",
+      "npm publish 2>&1 | sed -n '1,5p'; ls",
+      "npm publish 2>&1 | awk -v n=1 '{print $0}' n=2; ls",
+      'npm publish > publish.log 2>&1; tail -5 publish.log',
+      'npm publish &> ./publish.log; tail -5 publish.log',
+      'npm publish > publish.log 2>&1 && tail -5 publish.log; ls',
+      '(cd lib && npm publish) > publish.log 2>&1; tail -5 publish.log',
+      'npm publish 2>&1 | tee publish.log; grep my-lib publish.log',
+      "sed -i 's/1.0.0/1.1.0/' package.json; npm publish; ls",
+      'grep -q my-lib package.json; npm publish; ls',
+    ];
+    for (const command of proof) test(command, () => assert.equal(publish(command), 'npm/package-published:happened'));
+
+    test('a good exit code still counts', () => {
+      assert.deepEqual(one('grep version package.json && npm publish', { output: '"version": "1.1.0",' }), ['npm/package-published:happened']);
+    });
+    test('an old line does not hide or prove that there was nothing to do', () => {
+      const upToDate = { output: 'Everything up-to-date' };
+      assert.deepEqual(one('git push', upToDate), []);
+      assert.deepEqual(one('grep main notes.md; git push', upToDate), ['git/code-uploaded:attempted']);
+    });
+    test('files that may have been deleted are not left out', () => {
+      const clean = 'grep draft notes.md; git clean -fd';
+      assert.deepEqual(one(clean, { output: 'Removing plan.txt' }), ['git/untracked-files-deleted:attempted']);
+      assert.deepEqual(one(clean, { output: 'a draft' }), []);
+    });
+  });
 });
 
 describe('Windows', () => {

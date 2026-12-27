@@ -113,6 +113,69 @@ function evidenceOf(call, usable, commands = []) {
   };
 }
 
+// Programs that show lines of a file when they are given one, and otherwise pass on what another program
+// sends them. "first" holds the words before the file names, such as the text to look for, unless one of
+// the options in "instead" gives it. With an option in "hides" the lines are not shown.
+const GREP = {
+  first: 1,
+  instead: ['-e', '--regexp', '-f', '--file'],
+  hides: ['-q', '--quiet', '--silent', '-c', '--count', '-l', '--files-with-matches', '-L', '--files-without-match'],
+  allFiles: ['-r', '-R', '--recursive', '--dereference-recursive'],
+  valueFlags: [
+    '-e', '--regexp', '-f', '--file', '-m', '--max-count', '-A', '--after-context', '-B', '--before-context',
+    '-C', '--context', '-d', '--directories', '-D', '--devices', '--label', '--binary-files',
+    '--include', '--exclude', '--exclude-from', '--exclude-dir',
+  ],
+};
+const LINE_READERS = new Map(Object.entries({
+  tail: { first: 0, valueFlags: ['-n', '--lines', '-c', '--bytes', '-b', '-s', '--sleep-interval', '--pid', '--max-unchanged-stats'] },
+  head: { first: 0, valueFlags: ['-n', '--lines', '-c', '--bytes'] },
+  grep: GREP,
+  egrep: GREP,
+  fgrep: GREP,
+  sed: {
+    first: 1,
+    instead: ['-e', '--expression', '-f', '--file'],
+    hides: ['-i', '-I', '--in-place'],
+    valueFlags: ['-e', '--expression', '-f', '--file', '-l', '--line-length'],
+  },
+  awk: { first: 1, instead: ['-f', '--file'], valueFlags: ['-f', '--file', '-F', '--field-separator', '-v', '--assign'] },
+}));
+// "-" is what another program sends, "+5" is a line number for tail, and "name=value" is a setting for awk.
+const NOT_A_FILE = /^(-|\+\d+|[A-Za-z_]\w*=.*)$/;
+const samePath = (file) => file.replace(/^(\.\/)+/, '');
+
+/** The stored files of which this command shows lines. */
+function filesShown({ name, args }) {
+  const reader = LINE_READERS.get(name);
+  if (!reader) return [];
+  const parsed = readArgs(args, reader);
+  const has = (flags = []) => flags.some((f) => hasFlag(parsed, f));
+  if (has(reader.hides)) return [];
+  const files = parsed.plain.slice(has(reader.instead) ? 0 : reader.first).filter((a) => !NOT_A_FILE.test(a));
+  return files.length || !has(reader.allFiles) ? files.map(samePath) : ['.'];
+}
+
+/** Files that this command starts afresh, with ">" or "tee". What they hold is new. */
+function freshFiles({ name, args, fresh = [] }) {
+  if (name !== 'tee') return fresh;
+  const parsed = readArgs(args);
+  return hasFlag(parsed, '-a') || hasFlag(parsed, '--append') ? fresh : [...fresh, ...parsed.plain];
+}
+
+/**
+ * Whether some of the output may be old lines from a stored file. A file is new only
+ * once it was started afresh, so the commands must be in the order in which they run.
+ */
+function showsOldLines(inOrder) {
+  const fresh = new Set();
+  return inOrder.some((command) => {
+    const old = filesShown(command).some((file) => !fresh.has(file));
+    for (const file of freshFiles(command)) fresh.add(samePath(file));
+    return old;
+  });
+}
+
 /**
  * happened  - the exit code or the program's own output proves it
  * attempted - it was started, but nothing proves how it ended
@@ -128,6 +191,11 @@ function statusOf(rule, m, hit, outcome, evidence) {
   const started = evidence.usable && saw(output.started);
   if (started && outcome === 'ok' && !hit.unconfirmed) return 'happened';
   if (evidence.usable && !started && saw(output.nothing)) return null;
+  if (!evidence.usable) {
+    // These may be old lines from a stored file, so they leave open what this command did.
+    if (m.proof === 'or-nothing') return saw(output.happened) || saw(output.started) ? 'attempted' : null;
+    if (saw(output.nothing)) return 'attempted';
+  }
   if (outcome === null) {
     if (evidence.usable && saw(output.failed)) return 'failed';
     return m.proof === 'or-nothing' && !started ? null : 'attempted';
@@ -137,7 +205,8 @@ function statusOf(rule, m, hit, outcome, evidence) {
 }
 
 /** Output that shows a stored file proves nothing. */
-function evidenceFrom(call, commands) {
+function evidenceFrom(call, commands, inOrder) {
+  if (showsOldLines(inOrder)) return evidenceOf(call, false, commands);
   const suspicious = commands.some(
     (c) => FILE_READERS.has(c.name) || (c.name === 'git' && ['log', 'show', 'diff'].includes(c.args[0])),
   );
@@ -149,8 +218,9 @@ function evidenceFrom(call, commands) {
 function actionsIn(call) {
   const shell = SHELL_TOOLS[call.tool];
   if (shell) {
-    const commands = readCommands(call.input.command, call.outcome, shell);
-    const evidence = evidenceFrom(call, commands);
+    const inOrder = [];
+    const commands = readCommands(call.input.command, call.outcome, shell, inOrder);
+    const evidence = evidenceFrom(call, commands, inOrder);
     return commands.map((cmd) => ({ cmd, writes: cmd.writes, outcome: cmd.outcome, evidence }));
   }
   const evidence = evidenceOf(call, true);

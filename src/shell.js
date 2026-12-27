@@ -203,8 +203,9 @@ function tokenize(src, shell, depth, from = 0, inside = false) {
         i += 2;
       } else if (next === '>') {
         flush();
-        i += src[i + 2] === '>' ? 3 : 2;
-        tokens.push({ t: 'redir', v: '>' });
+        const adds = src[i + 2] === '>';
+        i += adds ? 3 : 2;
+        tokens.push({ t: 'redir', v: '>', adds });
       } else {
         op('&');
         i++;
@@ -250,7 +251,7 @@ function tokenize(src, shell, depth, from = 0, inside = false) {
         if (/[\d-]/.test(src[i] || '')) while (/[\d-]/.test(src[i] || '')) i++;
         else tokens.push({ t: 'redir', v: c });
       } else {
-        tokens.push({ t: 'redir', v: c === '<' ? '<' : '>' });
+        tokens.push({ t: 'redir', v: c === '<' ? '<' : '>', adds: next === '>' });
         i += next === '>' || next === '|' ? 2 : 1;
       }
     } else if (!ps && c === '(' && next === '(' && !word && endOfSum(src, i + 2) !== -1) {
@@ -428,9 +429,10 @@ function arrange(tokens, shell) {
   function trailing(node) {
     // Redirects after a bracketed group.
     while (peek() && peek().t === 'redir') {
-      const dir = tokens[pos++].v;
+      const { v: dir, adds } = tokens[pos++];
       if (peek() && peek().t === 'word') {
         if (dir === '>') (node.writes = node.writes || []).push(peek().v);
+        if (dir === '>' && !adds) (node.fresh = node.fresh || []).push(peek().v);
         pos++;
       }
     }
@@ -440,6 +442,7 @@ function arrange(tokens, shell) {
   function simple() {
     const words = [];
     const writes = [];
+    let fresh;
     const inner = [];
     while (pos < tokens.length) {
       const tok = peek();
@@ -447,6 +450,7 @@ function arrange(tokens, shell) {
         pos++;
         if (peek() && peek().t === 'word') {
           if (tok.v === '>') writes.push(peek().v);
+          if (tok.v === '>' && !tok.adds) (fresh = fresh || []).push(peek().v);
           inner.push(...peek().subs);
           pos++;
         }
@@ -468,7 +472,7 @@ function arrange(tokens, shell) {
       } else break;
     }
     if (shell === 'powershell' && words.length && words[0].v.toLowerCase() === 'function') return { type: 'none' };
-    return { type: 'command', words, writes, inner };
+    return { type: 'command', words, writes, fresh, inner };
   }
 
   return script(null);
@@ -660,9 +664,11 @@ const wayOut = (code) => (/^\d+$/.test(code || '') && Number(code) % 256 !== 0 ?
 
 /**
  * List every command the text would start.
- * @returns {{name:string,args:string[],writes:string[],outcome:('ok'|'fail'|null),shell:string}[]}
+ * writes holds the files that ">" and ">>" write to. fresh, if there are any, holds those that ">" starts afresh.
+ * The result is in the order for the note. inOrder is filled with the same commands in the order in which they run.
+ * @returns {{name:string,args:string[],writes:string[],fresh?:string[],outcome:('ok'|'fail'|null),shell:string}[]}
  */
-function readCommands(text, outcome, shell = 'bash') {
+function readCommands(text, outcome, shell = 'bash', inOrder = []) {
   if (typeof text !== 'string' || text.length > MAX_LENGTH) return [];
   const found = [];
   // stopOnError: set -e is known to be on. pipefail: true, false, or null when not known.
@@ -754,8 +760,12 @@ function readCommands(text, outcome, shell = 'bash') {
     return ways;
   }
 
+  const written = ({ writes, fresh }) => (fresh ? { writes, fresh } : { writes });
+
   function report(command) {
-    if (!calls.length) found.push(command);
+    if (calls.length) return;
+    found.push(command);
+    inOrder.push(command);
   }
 
   /** What calling a function does to the shell. */
@@ -793,7 +803,7 @@ function readCommands(text, outcome, shell = 'bash') {
     }
     const mine = result === 'passed' ? 'ok' : result;
     if (node.type !== 'command') {
-      if (node.writes) report({ name: '', args: [], writes: node.writes, outcome: null, shell: kind });
+      if (node.writes) report({ name: '', args: [], ...written(node), outcome: null, shell: kind });
       if (node.type !== 'subshell') return walk(node.script, node.type === 'group' ? result : null, kind, depth, ignored);
       apart(() => walk(node.script, mine, kind, depth, ignored));
       return 0;
@@ -805,13 +815,13 @@ function readCommands(text, outcome, shell = 'bash') {
     const words = kind === 'powershell' ? afterAssignment(node.words) : node.words;
     const cmd = asks ? { name: 'command', args: node.words.slice(1) } : unwrap(words);
     if (!cmd) {
-      if (node.writes.length) report({ name: '', args: [], writes: node.writes, outcome: mine, shell: kind });
+      if (node.writes.length) report({ name: '', args: [], ...written(node), outcome: mine, shell: kind });
       return 0;
     }
     const args = cmd.args.map((w) => w.v);
     if (own.direct && state.functions[own.name]) {
       // The text gave this name to a function, so nothing shows that the program itself was started.
-      report({ name: cmd.name, args, writes: node.writes, outcome: null, shell: kind });
+      report({ name: cmd.name, args, ...written(node), outcome: null, shell: kind });
       return doCall(own.name, kind, depth);
     }
 
@@ -846,7 +856,7 @@ function readCommands(text, outcome, shell = 'bash') {
         state = before;
       } else ways |= walk(inner, mine, innerKind, depth + 1, ignored); // eval runs in this same shell
     }
-    report({ name: cmd.name, args, writes: node.writes, outcome: mine, shell: kind });
+    report({ name: cmd.name, args, ...written(node), outcome: mine, shell: kind });
     return ways;
   }
 
