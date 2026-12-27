@@ -3,3 +3,8 @@ node_modules/
 .DS_Store
 .env
 .env.*
+
+# Local workspace files
+AGENTS.md
+.[Cc]odex/
+settings.local.json

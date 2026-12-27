@@ -107,15 +107,31 @@ describe('reading the end of a long transcript', () => {
   /** A record whose line, with its line end, is exactly this long. */
   const filler = (bytes) => ({ type: 'system', note: 'x'.repeat(bytes - line({ type: 'system', note: '' }).length) });
 
+  test('a short latest task skips older records even in a session under 2 MB', (t) => {
+    const previous = person('Earlier task');
+    const latest = [person('Go'), says('All done.')];
+    const file = write(...[person('Old task'), filler(16 * 1024), previous, ...latest].map(line));
+    const parse = t.mock.method(JSON, 'parse');
+    const got = readTurn(file);
+    const parsed = parse.mock.callCount();
+    parse.mock.restore();
+    assert.deepEqual(got, latest);
+    assert.equal(parsed, 3);
+    assert.deepEqual(readTurn(file, 1), [previous]);
+  });
+
   test('nothing is lost where one step of reading ends and the next begins', () => {
     const start = person('Go');
     const marked = { type: 'system', note: '✓é' };
     const bytes = Buffer.from(line(marked));
     const [first, middle, newline] = [0, bytes.indexOf(0x9c), bytes.length - 1];
-    // The first step reads 2 MB. Make it begin at each of these places in the marked line.
-    for (const at of [first, first + 1, middle, middle + 1, newline, bytes.length]) {
-      const rest = filler(2 * MB - (bytes.length - at));
-      assert.deepEqual(readTurn(write(line(start), bytes, line(rest))), [start, marked, rest], `step begins at byte ${at}`);
+    const file = path.join(tempDir(), 'session.jsonl');
+    for (const step of [16 * 1024, 2 * MB]) {
+      for (const at of [first, first + 1, middle, middle + 1, newline, bytes.length]) {
+        const rest = filler(step - (bytes.length - at));
+        fs.writeFileSync(file, line(start) + line(marked) + line(rest));
+        assert.deepEqual(readTurn(file), [start, marked, rest], `${step} bytes back begins at byte ${at}`);
+      }
     }
   });
 
