@@ -22,10 +22,13 @@ function readArgs(args, program = {}) {
       continue;
     }
     if (powershell) {
-      const [name, value] = word.split(':');
+      // The value can follow after a space or a colon: "-Path uploads" or "-Path:uploads".
+      const colon = word.indexOf(':');
+      const name = colon === -1 ? word : word.slice(0, colon);
+      const value = colon === -1 ? undefined : word.slice(colon + 1);
       const known = [...valued].find((v) => name.length > 1 && v.toLowerCase().startsWith(name.toLowerCase()));
-      if (known && value === undefined) {
-        const taken = args[++i];
+      if (known) {
+        const taken = value || args[++i];
         if (/^-(path|literalpath)$/i.test(known) && taken) plain.push(...taken.split(',').filter(Boolean));
       } else flags.push({ name: name.toLowerCase(), value: value && value.toLowerCase() });
       continue;

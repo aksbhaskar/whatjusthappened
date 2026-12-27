@@ -589,6 +589,26 @@ function unwrap(words) {
   return null;
 }
 
+/**
+ * In PowerShell, "$out = vercel --prod" runs the command and keeps what it printed.
+ * The "=" can stand alone or touch the words next to it.
+ */
+function afterAssignment(words) {
+  let rest = words;
+  for (let guard = 0; guard < 10 && rest.length && !rest[0].quoted; guard++) {
+    let [first, ...others] = rest;
+    if (/^\$[\w:.]+$/.test(first.v) && others[0] && !others[0].quoted && /^[-+*/%]?=/.test(others[0].v)) {
+      first = { ...others[0], v: first.v + others[0].v };
+      others = others.slice(1);
+    }
+    const assigned = /^\$[\w:.]+?[-+*/%]?=(.*)$/s.exec(first.v);
+    if (!assigned) return rest;
+    rest = assigned[1] ? [{ ...first, v: assigned[1] }, ...others] : others;
+  }
+  // What is left in quotes after "$text =" is only text. A longer chain than this is not worth reading.
+  return rest === words ? words : [];
+}
+
 /** The word Bash looks up first, skipping settings in front of it and "command" or "builtin". */
 function lookedUp(words) {
   let at = 0;
@@ -782,7 +802,8 @@ function readCommands(text, outcome, shell = 'bash') {
     const own = kind === 'bash' ? lookedUp(node.words) : { args: [] };
     // "command -v name" only asks where a program is.
     const asks = own.name === 'command' && /^-[pvV]*[vV]/.test(own.args[0] || '');
-    const cmd = asks ? { name: 'command', args: node.words.slice(1) } : unwrap(node.words);
+    const words = kind === 'powershell' ? afterAssignment(node.words) : node.words;
+    const cmd = asks ? { name: 'command', args: node.words.slice(1) } : unwrap(words);
     if (!cmd) {
       if (node.writes.length) report({ name: '', args: [], writes: node.writes, outcome: mine, shell: kind });
       return 0;

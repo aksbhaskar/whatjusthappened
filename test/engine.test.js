@@ -248,6 +248,25 @@ describe('Windows', () => {
       assert.deepEqual(ps(c), ['files/folder-deleted:happened'], c);
     }
   });
+  test('a command whose result is stored', () => {
+    for (const command of ['$out = vercel --prod', '$out=vercel --prod', '$out= vercel --prod', '$out =vercel --prod', '$script:out = vercel --prod 2>&1', '$log += vercel --prod', '$a = $b = vercel --prod']) {
+      assert.deepEqual(ps(command), ['vercel/live-site-updated:happened'], command);
+    }
+    assert.deepEqual(ps('$null = Remove-Item -Recurse uploads'), ['files/folder-deleted:happened']);
+    assert.deepEqual(statuses(run(use('PowerShell', { command: '$out = vercel --prod' }, { exitCode: 1 }))), ['vercel/live-site-updated:failed']);
+    assert.deepEqual(statuses(run(use('PowerShell', { command: '$out = npm publish; $out' }, { output: '+ my-lib@1.2.0' }))), ['npm/package-published:happened']);
+  });
+  test('storing text or a number runs nothing', () => {
+    for (const command of ['$text = "vercel --prod"', '$name = "vercel"', "$name='vercel'", '$count = 5', '$copy = $out', '$out =']) assert.deepEqual(ps(command), [], command);
+    assert.deepEqual(ps('$target = "production"; vercel --prod'), ['vercel/live-site-updated:happened']);
+  });
+  test('a value joined to its option with a colon', () => {
+    assert.deepEqual(ps('Remove-Item -Path:uploads -Recurse'), ['files/folder-deleted:happened']);
+    assert.deepEqual(ps('Remove-Item -LiteralPath:C:\\shop\\uploads -Recurse'), ['files/folder-deleted:happened']);
+    assert.deepEqual(ps('Remove-Item -Path:app\\node_modules -Recurse'), []);
+    assert.deepEqual(ps('Remove-Item -Path:uploads -Recurse:$false'), []);
+    assert.deepEqual(ps('Remove-Item -ErrorAction:Ignore -Recurse uploads'), ['files/folder-deleted:happened']);
+  });
   test('rebuilt folders are ignored', () => assert.deepEqual(ps('Remove-Item -Recurse -Force .\\app\\node_modules'), []));
   test('a practice run is ignored, in both spellings', () => {
     for (const c of ['Remove-Item uploads -Recurse -WhatIf', 'Remove-Item uploads -Recurse -wi', 'Remove-Item shop.db -wi']) assert.deepEqual(ps(c), [], c);
@@ -403,6 +422,8 @@ describe('speed and odd input', () => {
     'unfinished ifs': 'if '.repeat(60000),
     'unfinished documents': '<<A '.repeat(49000),
     'one enormous word': 'x'.repeat(5000000),
+    'a chain of assignments': '$a='.repeat(66000),
+    'a chain of assignments with spaces': '$a = '.repeat(39000),
   };
   for (const [name, text] of Object.entries(hostile)) {
     for (const shell of ['bash', 'powershell']) {
