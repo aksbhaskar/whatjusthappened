@@ -60,6 +60,33 @@
       "docs": "https://vercel.com/docs/cli/project"
     },
     {
+      "id": "site-removed",
+      "severity": "high",
+      "category": "irreversible",
+      "match": [
+        {
+          "type": "command",
+          "program": "vercel",
+          "subcommand": ["remove", "rm"],
+          "minArgs": 1,
+          "flagsNone": ["--safe", "-s", "-h"],
+          "unconfirmedFlags": ["--yes", "-y"]
+        }
+      ],
+      "output": {
+        "happened": ["*Success! Removed *"],
+        "failed": ["Error: *"]
+      },
+      "show": true,
+      "text": {
+        "happened": "A site, or one or more versions of it, was removed from Vercel.",
+        "attempted": "Claude tried to remove a site, or one or more versions of it, from Vercel.",
+        "why": "If this was the name of a whole project, its site is offline and every version of it is gone. If it was a single version, links to that version no longer work.",
+        "check": "Open your real web address and check that it still works. Then check on Vercel that the project is still listed. If only a version is missing, you can often bring it back for some days: open the project's Settings, then Security, and look for the recently deleted ones."
+      },
+      "docs": "https://vercel.com/docs/cli/remove"
+    },
+    {
       "id": "live-site-updated",
       "severity": "high",
       "category": "live",

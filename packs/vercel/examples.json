@@ -24,6 +24,102 @@
     "exitCode": 1
   },
   {
+    "rule": "site-removed",
+    "expect": "happened",
+    "why": "A whole project is removed by name",
+    "command": "vercel remove old-shop --confirm-name old-shop",
+    "output": "",
+    "exitCode": 0
+  },
+  {
+    "rule": "site-removed",
+    "expect": "happened",
+    "why": "The program says that it worked",
+    "command": "vercel rm old-shop --yes",
+    "output": "> Success! Removed 3 deployments and 1 project [2s]",
+    "exitCode": 0
+  },
+  {
+    "rule": "site-removed",
+    "expect": "happened",
+    "why": "One version is removed",
+    "command": "vercel rm dpl_abc123 --confirm-name dpl_abc123",
+    "output": "Success! Removed 1 deployment [1s]",
+    "exitCode": 0
+  },
+  {
+    "rule": "site-removed",
+    "expect": "attempted",
+    "why": "Newer versions of the program may refuse this option, and nothing was printed",
+    "command": "vercel rm old-shop --yes",
+    "output": "",
+    "exitCode": 0
+  },
+  {
+    "rule": "site-removed",
+    "expect": "attempted",
+    "why": "The ending is hidden",
+    "command": "vercel remove old-shop --confirm-name old-shop > /dev/null 2>&1; echo finished",
+    "output": "finished",
+    "exitCode": 0
+  },
+  {
+    "rule": "site-removed",
+    "expect": "nothing",
+    "why": "Versions that are in use are kept",
+    "command": "vercel remove old-shop --safe --yes",
+    "output": "Success! Removed 2 deployments [1s]",
+    "exitCode": 0
+  },
+  {
+    "rule": "site-removed",
+    "expect": "nothing",
+    "why": "The short way to keep the versions that are in use",
+    "command": "vercel rm old-shop -s",
+    "output": "Success! Removed 2 deployments [1s]",
+    "exitCode": 0
+  },
+  {
+    "rule": "site-removed",
+    "expect": "nothing",
+    "why": "Without a name there is nothing to remove",
+    "command": "vercel remove",
+    "output": "",
+    "exitCode": 0
+  },
+  {
+    "rule": "site-removed",
+    "expect": "nothing",
+    "why": "Only looking at the list",
+    "command": "vercel list old-shop",
+    "output": "",
+    "exitCode": 0
+  },
+  {
+    "rule": "site-removed",
+    "expect": "nothing",
+    "why": "Removing a private setting has its own rule",
+    "command": "vercel env rm API_KEY production --yes",
+    "output": "",
+    "exitCode": 0
+  },
+  {
+    "rule": "site-removed",
+    "expect": "failed",
+    "why": "There is nothing with that name",
+    "command": "vercel remove old-shop --confirm-name old-shop",
+    "output": "Error: Could not find any deployments or projects matching \"old-shop\"",
+    "exitCode": 1
+  },
+  {
+    "rule": "site-removed",
+    "expect": "failed",
+    "why": "The person said no",
+    "command": "vercel remove old-shop",
+    "output": "Canceled",
+    "exitCode": 1
+  },
+  {
     "rule": "live-site-updated",
     "expect": "happened",
     "why": "Updating the live site",
