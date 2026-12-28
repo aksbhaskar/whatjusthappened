@@ -140,7 +140,14 @@
         }
       ],
       "output": {
-        "happened": ["+ *@*", "success Published*", "✅ Published *", "*Package archive published"],
+        "happened": [
+          "+ *@*",
+          "success Published.",
+          "✅ Published package *@*",
+          "✅ Published * package(s) to *",
+          "Package archive published",
+          "*YN0000:*Package archive published"
+        ],
         "failed": ["npm error *", "npm ERR! *", "ERR_PNPM_*", "error *", "error:*"],
         "nothing": ["*Registry already knows about version *; skipping."]
       },
@@ -167,8 +174,7 @@
           "type": "command",
           "program": "pnpm",
           "subcommand": ["unpublish"],
-          "flagsNone": ["--dry-run"],
-          "minArgs": 1
+          "flagsNone": ["--dry-run"]
         }
       ],
       "output": {

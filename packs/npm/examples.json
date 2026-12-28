@@ -81,6 +81,22 @@
   },
   {
     "rule": "package-published",
+    "expect": "happened",
+    "why": "pnpm uploads several packages in one request",
+    "command": "pnpm -r publish --batch",
+    "output": "✅ Published 2 package(s) to https://registry.example/ in a single request",
+    "exitCode": 0
+  },
+  {
+    "rule": "package-published",
+    "expect": "nothing",
+    "why": "A filtered pnpm run with no packages to publish",
+    "command": "pnpm -F tiny-shop publish",
+    "output": "",
+    "exitCode": 0
+  },
+  {
+    "rule": "package-published",
     "expect": "nothing",
     "why": "A pnpm practice run",
     "command": "pnpm publish --dry-run",
@@ -122,6 +138,14 @@
   {
     "rule": "package-published",
     "expect": "nothing",
+    "why": "The short form of a newer Yarn practice run",
+    "command": "yarn npm publish -n",
+    "output": "Package archive not published (dry run)",
+    "exitCode": 0
+  },
+  {
+    "rule": "package-published",
+    "expect": "nothing",
     "why": "Staging with newer Yarn is not publishing yet",
     "command": "yarn npm publish --staged",
     "output": "",
@@ -133,6 +157,14 @@
     "why": "Newer Yarn may skip a version that already exists",
     "command": "yarn npm publish --tolerate-republish",
     "output": "",
+    "exitCode": 0
+  },
+  {
+    "rule": "package-published",
+    "expect": "happened",
+    "why": "Newer Yarn confirms the upload even when skipping was allowed",
+    "command": "yarn npm publish --tolerate-republish",
+    "output": "➤ YN0000: Package archive published",
     "exitCode": 0
   },
   {
@@ -177,10 +209,26 @@
   },
   {
     "rule": "package-published",
-    "expect": "nothing",
-    "why": "Newer Yarn runs a project script called publish",
+    "expect": "attempted",
+    "why": "Newer Yarn may run a project script called publish instead",
     "command": "yarn publish",
     "output": "done",
+    "exitCode": 0
+  },
+  {
+    "rule": "package-published",
+    "expect": "attempted",
+    "why": "A message about publishing a website does not confirm a package upload",
+    "command": "yarn publish",
+    "output": "success Published docs",
+    "exitCode": 0
+  },
+  {
+    "rule": "package-published",
+    "expect": "attempted",
+    "why": "A check mark from a project script is not proof of a package upload",
+    "command": "yarn publish",
+    "output": "✅ Published website",
     "exitCode": 0
   },
   {
@@ -205,6 +253,14 @@
     "why": "Recursive Bun publish where every package is skipped",
     "command": "bun publish --recursive",
     "output": "skipped tiny-shop: already on the registry",
+    "exitCode": 0
+  },
+  {
+    "rule": "package-published",
+    "expect": "nothing",
+    "why": "Bun runs the matching workspaces' scripts when the filter comes first",
+    "command": "bun --filter tiny-shop publish",
+    "output": "done",
     "exitCode": 0
   },
   {
@@ -268,6 +324,14 @@
     "expect": "happened",
     "why": "Taking down a version with pnpm",
     "command": "pnpm unpublish tiny-shop@1.0.0",
+    "output": "- tiny-shop@1.0.0",
+    "exitCode": 0
+  },
+  {
+    "rule": "package-removed",
+    "expect": "happened",
+    "why": "Taking down the current package version from its folder",
+    "command": "pnpm unpublish",
     "output": "- tiny-shop@1.0.0",
     "exitCode": 0
   },
